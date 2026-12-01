@@ -2,6 +2,7 @@
 // PROTOTYPE: accounts and uploads are stored only in this browser (localStorage + IndexedDB).
 // Production plan: Supabase Auth + Storage with row-level security.
 import { CHEFS, CUISINES, AREAS } from './data.js';
+import { TV_EPISODES } from './tv-episodes.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = s => document.querySelector(s);
@@ -48,38 +49,92 @@ export const media = {
 };
 
 /* ---------- ChefMii TV ---------- */
+
 const BUILT_IN = CHEFS.flatMap(c => [
   ...(c.clip ? [{ id: c.id + '-clip', chef: c.id, title: c.clipCaption, kind: 'Cooking video', src: c.clip, poster: c.clipPoster, shape: 'wide' }] : []),
-  { id: c.id + '-reel', chef: c.id, title: `Meet ${c.name}: ${c.dishes[0].toLowerCase()} and set menus`, kind: 'Chef reel', src: c.video, poster: c.poster, shape: 'tall' }
+  { id: c.id + '-reel', chef: c.id, title: 'Meet '+c.name+': '+c.dishes[0].toLowerCase()+' and set menus', kind: 'Chef reel', src: c.video, poster: c.poster, shape: 'tall' }
 ]);
-let tvFilter = 'All';
-export async function tvPage() {
-  const me = auth.current(); const mine = (await media.all()).filter(m => me && m.owner === me.email);
-  const items = [...mine.map(m => ({ ...m, local: true })), ...BUILT_IN].filter(it => tvFilter === 'All' || (it.local ? (it.cuisine || '').includes(tvFilter) : CHEFS.find(c => c.id === it.chef).cuisine.includes(tvFilter)));
-  return `<section class="tvhead"><div class="wrap"><p class="eyebrow" style="color:#F4B393">ChefMii TV</p><h1>Watch West African chefs cook</h1>
-    <p class="lead">Short cooking videos and reels from ChefMii chefs. Find the food you love, then book the chef who made it.</p>
-    <div class="chips" style="margin-top:18px">${['All', ...CUISINES].map(x => `<button class="chip ${tvFilter === x ? 'on' : ''}" data-tvf="${x}">${x}</button>`).join('')}</div></div></section>
-  <section style="padding-top:36px"><div class="wrap">
-    <div class="toolbar"><span class="muted">${items.length} videos · AI-generated demo content until real chefs are filmed</span>${me ? `<a class="btn btn-primary" href="#/dashboard/media">Upload a video</a>` : `<a class="btn btn-outline" href="#/signup">Chefs: upload your videos</a>`}</div>
-    <div class="tvgrid">${items.map(it => { const c = CHEFS.find(x => x.id === it.chef);
-      return `<button class="tvcard ${it.shape === 'tall' ? 'tall' : ''}" data-tv="${it.id}">
-        <div class="tvthumb">${it.local ? (it.type.startsWith('image') ? `<img data-blob="${it.id}" alt="">` : `<video data-blob="${it.id}" muted playsinline preload="metadata"></video>`) : `<img src="${it.poster}" alt="" loading="lazy">`}<span class="tvplay"></span>${it.local ? '<span class="vidtag" style="background:#7A4A0B">Pending review · only you can see this</span>' : `<span class="vidtag">${it.kind}</span>`}</div>
-        <div class="tvmeta"><b>${esc(it.title)}</b><span class="muted small">${it.local ? esc(me.name) + ' · your upload' : esc(c.name) + ' · ' + esc(c.cuisine.join(' and '))}</span></div></button>`; }).join('')}</div></div></section>`;
+const tvTime=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const tvChef=ep=>CHEFS.find(c=>c.id===ep.id);
+const tvMenu=ep=>({aisha:0,james:1,fatmata:0,kofi:1,adaeze:1,tunde:1}[ep.id]||0);
+const tvBook=ep=>'#/request?chef='+encodeURIComponent(ep.id)+'&amp;menu='+tvMenu(ep);
+const tvPrice=ep=>Math.min(...tvChef(ep).menus.map(m=>m.p));
+let cleanupTv=()=>{};
+export function stopTv(){cleanupTv();cleanupTv=()=>{};}
+function playerMarkup(ep){
+ const c=tvChef(ep);
+ return '<div class="tv-player-grid"><div class="tv-screen"><video id="tvEpisodeVideo" src="'+esc(ep.src)+'" poster="'+esc(c.clipPoster||c.poster)+'" controls playsinline preload="metadata" aria-label="'+esc(ep.title)+' — narrated demonstration"></video></div><div class="tv-player-copy"><span class="tv-pill">ORIGINALS · EPISODE '+String(TV_EPISODES.indexOf(ep)+1).padStart(2,'0')+' · 2 MIN</span><h2>'+esc(ep.title)+'</h2><p class="muted">'+esc(c.name)+' · '+esc(c.cuisine.join(' & '))+' · '+esc(c.area)+'</p><p>'+esc(ep.dish)+' — discover the flavours, explore the sample menus and request a chef.</p><p><b>From £'+tvPrice(ep)+' per guest</b> · minimum '+c.min+' guests · booking fee applies</p><p class="small muted">AI-narrated demo using existing cooking clips and illustrative imagery. No real chef endorsement, availability or bookings.</p><div class="tv-ctas"><a class="btn btn-primary" href="'+tvBook(ep)+'">Book this chef (demo)</a><a class="btn btn-outline" href="#/chef/'+esc(c.id)+'">View chef profile</a></div><p id="tvVideoError" class="tv-error" role="status" hidden>Video unavailable. <a href="'+esc(c.clip||c.video)+'" style="color:inherit;text-decoration:underline">Watch the original short clip instead.</a></p><h3 style="font-size:17px;margin:16px 0 4px">Chapters</h3><div class="tv-chapters">'+ep.chapters.map((ch,i)=>'<button type="button" class="tv-chapter" data-tv-seek="'+ep.starts[i]+'"><span>'+esc(ch[0])+'</span><time>'+tvTime(ep.starts[i])+'</time></button>').join('')+'</div><details class="tv-transcript"><summary>Read the episode transcript</summary>'+ep.chapters.map(ch=>'<p><b>'+esc(ch[0])+'</b><br>'+esc(ch[1])+'</p>').join('')+'</details></div></div>';
 }
-export async function bindTv(rerender) {
-  document.querySelectorAll('[data-tvf]').forEach(b => b.onclick = () => { tvFilter = b.dataset.tvf; rerender(); });
-  const all = await media.all(); const urls = {};
-  document.querySelectorAll('[data-blob]').forEach(el => { const m = all.find(x => x.id === el.dataset.blob); if (m) { urls[m.id] = urls[m.id] || URL.createObjectURL(m.blob); el.src = urls[m.id]; } });
-  document.querySelectorAll('[data-tv]').forEach(b => b.onclick = () => {
-    const id = b.dataset.tv; const it = BUILT_IN.find(x => x.id === id) || all.find(x => x.id === id); if (!it) return;
-    const c = CHEFS.find(x => x.id === it.chef); const src = it.src || urls[it.id] || URL.createObjectURL(it.blob);
-    const bg = document.createElement('div'); bg.className = 'modal-bg';
-    bg.innerHTML = `<div class="tvmodal">${(it.type || 'video').startsWith('image') ? `<img src="${src}" alt="">` : `<video src="${src}" autoplay controls playsinline></video>`}
-      <div class="tvinfo"><b>${esc(it.title)}</b><span class="muted small">${c ? esc(c.name) + ' · ' + esc(c.area) : 'Your upload · pending review'}</span>
-      ${c ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn btn-primary" href="#/request?chef=${c.id}&menu=0">Request ${esc(c.name)}</a><a class="btn btn-outline" href="#/chef/${c.id}">View profile</a></div>` : ''}</div></div>`;
-    bg.onclick = e => { if (e.target === bg) bg.remove(); }; document.body.appendChild(bg);
-  });
+export async function tvPage(q={}){
+ const me=auth.current();
+ const mine=(await media.all()).filter(m=>me&&m.owner===me.email);
+ const selected=TV_EPISODES.find(e=>e.id===q.chef)||TV_EPISODES[0];
+ const cards=TV_EPISODES.map(ep=>{
+  const c=tvChef(ep);
+  return '<article class="tv-episode-card'+(ep.id===selected.id?' is-selected':'')+'" data-episode-card="'+esc(ep.id)+'" data-cuisine="'+esc(c.cuisine.join('|'))+'"><button type="button" class="tv-episode-select" data-episode="'+esc(ep.id)+'" aria-pressed="'+(ep.id===selected.id)+'"><div class="tv-episode-art"><img src="'+esc(c.cooking||c.photo)+'" alt="" loading="lazy"><span class="tvplay" aria-hidden="true"></span><span class="tv-episode-time">2:00</span></div><div class="tv-episode-text"><b>'+esc(ep.title)+'</b><small>'+esc(c.name)+' · '+esc(c.cuisine.join(' & '))+'</small></div></button><div class="tv-episode-links"><a href="#/chef/'+esc(c.id)+'">View profile</a><a class="tv-book" href="'+tvBook(ep)+'">Book chef</a></div></article>';
+ }).join('');
+ const shorts=[...BUILT_IN,...mine.map(m=>({...m,local:true}))].map(it=>{
+  const c=CHEFS.find(x=>x.id===it.chef), cuisine=it.local?(it.cuisine||''):c.cuisine.join('|');
+  return '<button type="button" class="tvcard" data-tv="'+esc(it.id)+'" data-cuisine="'+esc(cuisine)+'"><div class="tvthumb">'+(it.local?(it.type.startsWith('image')?'<img data-blob="'+esc(it.id)+'" alt="">':'<video data-blob="'+esc(it.id)+'" muted playsinline preload="metadata"></video>'):'<img src="'+esc(it.poster)+'" alt="" loading="lazy">')+'<span class="tvplay"></span><span class="vidtag">'+(it.local?'Private upload':esc(it.kind))+'</span></div><div class="tvmeta"><b>'+esc(it.title)+'</b><span class="muted small">'+(it.local?esc(me.name)+' · only you':esc(c.name)+' · '+esc(c.cuisine.join(' & ')))+'</span></div></button>';
+ }).join('');
+ return '<section class="tv-originals" aria-labelledby="tvTitle"><div class="wrap"><p class="eyebrow">ChefMii TV · Season 01</p><h1 id="tvTitle">Great food.<br>Extraordinary chefs.</h1><p class="tv-lead">Six two-minute culinary stories. Discover West African food through narrated episodes, explore the chefs and take the next step towards a private dining experience.</p><div id="tvPlayerHost" tabindex="-1" data-active-episode="'+esc(selected.id)+'">'+playerMarkup(selected)+'</div><div class="tv-series-head"><div><p class="eyebrow" style="margin-bottom:6px">WATCH · DISCOVER · BOOK</p><h2>ChefMii Originals</h2><p id="tvResultCount" class="small muted" aria-live="polite">6 episodes · 2 minutes each</p></div><div class="chips" role="group" aria-label="Filter by cuisine">'+['All',...CUISINES].map(x=>'<button type="button" class="chip '+(x==='All'?'on':'')+'" data-tvf="'+esc(x)+'" aria-pressed="'+(x==='All')+'">'+esc(x)+'</button>').join('')+'</div></div><div class="tv-episode-list">'+cards+'</div></div></section><section class="tv-shorts"><div class="wrap"><div class="toolbar"><div><h2>Quick cooking clips</h2><p class="muted small">Existing AI demo reels and your private uploads.</p></div>'+(me?'<a class="btn btn-primary" href="#/dashboard/media">Upload a video</a>':'<a class="btn btn-outline" href="#/signup">Chefs: join ChefMii</a>')+'</div><div class="tvgrid">'+shorts+'</div></div></section>';
 }
+export async function bindTv(){
+ const host=$('#tvPlayerHost');if(!host)return;
+ const root=host.closest('.tv-originals');
+ const cards=[...root.querySelectorAll('[data-episode-card]')];
+ const clips=[...document.querySelectorAll('.tv-shorts [data-tv]')];
+ const filters=[...root.querySelectorAll('[data-tvf]')];
+ let closed=false, modal=null, modalTrigger=null;
+ const urls=new Map();
+ function closeModal(restore=true){
+  if(!modal)return;modal.querySelector('video')?.pause();modal.remove();modal=null;
+  if(restore)modalTrigger?.focus();modalTrigger=null;
+ }
+ const onKey=e=>{if(e.key==='Escape'&&modal){e.preventDefault();closeModal();}};
+ document.addEventListener('keydown',onKey);
+ cleanupTv=()=>{closed=true;host.querySelector('video')?.pause();closeModal(false);document.removeEventListener('keydown',onKey);for(const url of urls.values())URL.revokeObjectURL(url);urls.clear();};
+ function bindPlayer(){
+  const v=host.querySelector('video'),error=host.querySelector('#tvVideoError');
+  v.addEventListener('error',()=>{error.hidden=false;});
+  v.addEventListener('loadedmetadata',()=>{error.hidden=true;});
+  host.querySelectorAll('[data-tv-seek]').forEach(b=>b.onclick=()=>{const jump=()=>{try{v.currentTime=Math.min(Number(b.dataset.tvSeek),v.duration||120);}catch{}v.play().catch(()=>{});};if(v.readyState>=1)jump();else {v.addEventListener('loadedmetadata',jump,{once:true});v.load();}});
+  return v;
+ }
+ bindPlayer();
+ function select(ep,play=false,scroll=false){
+  if(closed||!ep)return;
+  if(host.dataset.activeEpisode!==ep.id){
+   host.querySelector('video')?.pause();host.innerHTML=playerMarkup(ep);host.dataset.activeEpisode=ep.id;bindPlayer();
+  }
+  cards.forEach(card=>{const selected=card.dataset.episodeCard===ep.id;card.classList.toggle('is-selected',selected);card.querySelector('button').setAttribute('aria-pressed',String(selected));});
+  try{history.replaceState(history.state,'','#/tv?chef='+encodeURIComponent(ep.id));}catch{}
+  if(scroll){host.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});host.focus({preventScroll:true});}
+  if(play)host.querySelector('video').play().catch(()=>{});
+ }
+ cards.forEach(card=>card.querySelector('button').onclick=()=>select(TV_EPISODES.find(e=>e.id===card.dataset.episodeCard),true,true));
+ filters.forEach(b=>b.onclick=()=>{
+  const f=b.dataset.tvf;filters.forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));});
+  const matches=el=>f==='All'||el.dataset.cuisine.split('|').includes(f);
+  cards.forEach(c=>c.hidden=!matches(c));clips.forEach(c=>c.hidden=!matches(c));
+  const visible=cards.filter(c=>!c.hidden);
+  $('#tvResultCount').textContent=visible.length+' episode'+(visible.length===1?'':'s')+' · 2 minutes each';
+  if(visible.length&&!visible.some(c=>c.dataset.episodeCard===host.dataset.activeEpisode))select(TV_EPISODES.find(e=>e.id===visible[0].dataset.episodeCard));
+ });
+ const owner=auth.current()?.email;const all=(await media.all()).filter(m=>owner&&m.owner===owner);
+ if(closed||!host.isConnected||auth.current()?.email!==owner)return;
+ const localURL=m=>{if(!urls.has(m.id))urls.set(m.id,URL.createObjectURL(m.blob));return urls.get(m.id);};
+ document.querySelectorAll('.tv-shorts [data-blob]').forEach(el=>{const m=all.find(x=>x.id===el.dataset.blob);if(m)el.src=localURL(m);});
+ clips.forEach(b=>b.onclick=()=>{
+  const it=BUILT_IN.find(x=>x.id===b.dataset.tv)||all.find(x=>x.id===b.dataset.tv);if(!it)return;
+  const c=CHEFS.find(x=>x.id===it.chef),src=it.src||localURL(it);
+  host.querySelector('video')?.pause();closeModal(false);modalTrigger=b;
+  modal=document.createElement('div');modal.className='modal-bg';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label',it.title);
+  modal.innerHTML='<div class="tvmodal" style="position:relative"><button type="button" class="tv-close" aria-label="Close video">×</button>'+((it.type||'video').startsWith('image')?'<img src="'+esc(src)+'" alt="">':'<video src="'+esc(src)+'" autoplay controls playsinline></video>')+'<div class="tvinfo"><b>'+esc(it.title)+'</b><span class="muted small">'+(c?esc(c.name)+' · AI demo':'Your private upload')+'</span>'+(c?'<div class="tv-ctas"><a class="btn btn-primary" href="#/request?chef='+esc(c.id)+'&amp;menu=0">Request '+esc(c.name)+'</a><a class="btn btn-outline" href="#/chef/'+esc(c.id)+'">View profile</a></div>':'')+'</div></div>';
+  modal.onclick=e=>{if(e.target===modal)closeModal();};modal.querySelector('.tv-close').onclick=()=>closeModal();document.body.appendChild(modal);modal.querySelector('.tv-close').focus();
+ });
+}
+
 
 /* ---------- sign up / log in ---------- */
 export function signupPage() {

@@ -2,7 +2,7 @@ import { CHEFS, CUISINES, OCCASIONS, AREAS, FEE } from './data.js';
 import { recommendLocal, summariseIntent } from './agent.js';
 import { mountMonitor } from './monitor-ui.js';
 import { mountSupport } from './support-ui.js';
-import { auth, tvPage, bindTv, signupPage, bindSignup, loginPage, bindLogin, dashboardPage, bindDashboard } from './chefs-area.js';
+import { auth, tvPage, bindTv, stopTv, signupPage, bindSignup, loginPage, bindLogin, dashboardPage, bindDashboard } from './chefs-area.js';
 
 const CHEF_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfwKH4BPHk4PS9OFk5tmeU3t1C-YFD4oieRsf6PxRnTDeTtQQ/viewform';
 const $ = s => document.querySelector(s);
@@ -259,7 +259,7 @@ function watchLanding(v) {
     <div class="watch-intro"><p class="watch-kicker">ChefMii TV · London</p>
       <h1 id="watch-title">Watch a chef cook. <span>Book them for your table.</span></h1>
       <p class="watch-lead">Discover West African private chefs through cooking videos. Find the dishes you love, compare menus and request a chef for your next celebration.</p>
-      <div class="watch-actions"><a class="btn watch-primary" id="watchJump" href="#/tv">Watch chefs cook ${ic('arrow')}</a><a class="btn btn-outline" href="#/waitlist">Join VIP waitlist</a><a class="vip-chef-link" href="#/join">I'm a chef</a></div>
+      <div class="watch-actions"><a class="btn watch-primary" id="watchJump" href="#/tv">Watch chefs cook ${ic('arrow')}</a><a class="btn btn-outline" href="#/waitlist">Join VIP waitlist</a><a class="vip-chef-link" href="#/join">I'm a chef</a><a class="vip-chef-link" href="#/tv">Watch 2-minute episodes</a></div>
       <div class="watch-mini"><div class="watch-faces">${CHEFS.slice(0,4).map(c=>`<img src="${esc(c.photo)}" alt="" loading="lazy">`).join('')}</div><span>${CHEFS.length} demo chefs · clear prices per guest</span></div>
       <p class="small muted">Explore the prototype. Videos and profiles are demonstration content; no real bookings or payments.</p>
     </div>
@@ -563,7 +563,7 @@ function bindReveal(){
 }
 /* ---------- router ---------- */
 async function render() {
-  stopWatch(); stopWatch = () => {}; stopReveal(); stopReveal=()=>{};
+  stopWatch(); stopWatch = () => {}; stopReveal(); stopReveal=()=>{}; stopTv();
   const h = location.hash.replace(/^#\/?/, ''); const [path, qs] = h.split('?'); const parts = path.split('/'); const q = Object.fromEntries(new URLSearchParams(qs || ''));
   let html, after;
   switch (parts[0]) {
@@ -578,7 +578,7 @@ async function render() {
     case 'privacy': html = privacyPage(); break;
     case 'cookies': html = cookiesPage(); after = () => { $('#openCk').onclick = cookieModal; }; break;
     case 'admin': html = adminPage(); after = bindAdmin; break;
-    case 'tv': html = await tvPage(); after = () => bindTv(render); break;
+    case 'tv': html = await tvPage(q); after = bindTv; break;
     case 'signup': if (auth.current()) return go('#/dashboard'); html = signupPage(); after = () => bindSignup(go); break;
     case 'login': if (auth.current()) return go('#/dashboard'); html = loginPage(); after = () => bindLogin(go); break;
     case 'dashboard': html = await dashboardPage(parts[1] || 'overview'); if (!html) return go('#/login'); after = () => bindDashboard(go, render); break;
