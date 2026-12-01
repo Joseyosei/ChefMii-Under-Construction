@@ -1,4 +1,5 @@
 import { CHEFS, CUISINES, OCCASIONS, AREAS, FEE } from './data.js';
+import { messagesPage, bindMessages, stopMessages } from './messages.js';
 import { recommendLocal, summariseIntent } from './agent.js';
 import { mountMonitor } from './monitor-ui.js';
 import { mountSupport } from './support-ui.js';
@@ -136,7 +137,7 @@ function renderAnswer(out) {
   const picks = out.picks.map((p, k) => { const c = CHEFS.find(x => x.id === p.id); const mi = Math.max(0, c.menus.findIndex(m => m.n === p.quote.menu));
     return `<div class="pick"><span class="rank">${k + 1}</span><div><div class="who">${avatar(c)}<div><a href="#/chef/${c.id}${guestQuery(p.quote.guests)}" style="font-weight:700;font-size:17px;text-decoration:none">${esc(c.name)}</a><div class="meta">${esc(c.cuisine.join(' and '))} · ${esc(c.area)}</div></div></div>
       <ul>${p.reasons.slice(0, 4).map(r => `<li>${ic('check')}${esc(r)}</li>`).join('')}</ul></div>
-      <div class="price">${esc(p.quote.menu)}<b>${money(p.quote.total)}</b>${p.quote.guests} guests incl. fee<br><a class="btn btn-primary" style="margin-top:8px;padding:9px 14px;font-size:14px" href="#/request?chef=${c.id}&menu=${mi}&guests=${p.quote.guests}">Request</a></div></div>`; }).join('');
+      <div class="price">${esc(p.quote.menu)}<b>${money(p.quote.total)}</b>${p.quote.guests} guests incl. fee<br><a class="btn btn-primary" style="margin-top:8px;padding:9px 14px;font-size:14px" href="#/request?chef=${c.id}&menu=${mi}&guests=${p.quote.guests}">Request</a><a class="btn btn-outline small" style="margin-top:8px" href="#/messages/${c.id}">Message chef</a></div></div>`; }).join('');
   const allergy = out.intent?.allergy ? `<div class="alert"><b>Allergy check:</b> you mentioned ${esc(out.intent.allergy === 'unspecified' ? 'an allergy' : 'a ' + out.intent.allergy + ' allergy')}. Your chef will confirm every dish before you book. ChefMii never promises a dish is safe.</div>` : '';
   const eng = out.engine === 'claude' ? `AI model (${esc(out.model)}) with tool use, verified against the catalogue` : 'Rules agent: same tools and verifier, no AI model connected yet';
   return `<div class="answer"><div class="msg">${esc(out.message)}</div><div class="understood"><b>I understood:</b> ${esc(summariseIntent(out.intent))}</div>${allergy}
@@ -275,7 +276,7 @@ function watchLanding(v) {
           <div class="watch-slide-top"><span class="watch-demo">AI demo · ${esc(c.clip?'Cooking clip':'Chef introduction')}</span><div class="watch-video-tools"><button type="button" data-watch-play aria-label="Play ${esc(c.name)} video">Play</button><button type="button" data-watch-mute aria-label="Unmute ${esc(c.name)} video">Sound off</button></div></div>
           <div class="watch-detail"><p>${esc(c.cuisine.join(' & '))} · ${esc(c.area)}</p><h2>${esc(c.name)}</h2><p>${esc(c.clipCaption||c.dishes.slice(0,2).join(' · '))}</p>
           <p class="watch-price">From ${money(from(c))} per guest</p><p class="watch-menu">Minimum ${c.min} guests · booking fee shown in estimate</p>
-          <div class="watch-bookrow"><a class="btn watch-primary" href="#/request?chef=${esc(c.id)}&amp;menu=${mi}&amp;guests=${c.min}">Book this chef</a><a class="watch-profile" href="#/chef/${esc(c.id)}">View profile ›</a></div></div>
+          <div class="watch-bookrow"><a class="btn watch-primary" href="#/request?chef=${esc(c.id)}&amp;menu=${mi}&amp;guests=${c.min}">Book this chef</a><a class="watch-profile" href="#/messages/${esc(c.id)}">Message chef</a><a class="watch-profile" href="#/chef/${esc(c.id)}">View profile ›</a></div></div>
           </article>`;
         }).join('')}
       </div>
@@ -424,6 +425,7 @@ function chefPage(id, q = {}) {
       <div class="rate"><span class="s">★</span> <b>${c.rating.toFixed(1)}</b> <span class="muted">from ${c.reviews} reviews · demo profile</span></div>
       <div class="badges"><span class="badge">${ic('check')}ID verified</span><span class="badge">${ic('check')}Council registered</span><span class="badge">${ic('check')}Hygiene and allergen trained</span><span class="badge">${ic('check')}Insured</span></div>
       <p>${esc(c.bio)}</p><div class="tags">${c.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}<span class="tag">min ${c.min} guests</span></div>
+      <div class="cm-profile-actions"><a class="btn btn-primary" href="#/messages/${c.id}">Message ${esc(c.name)}</a><a class="btn btn-outline" href="#/request?chef=${c.id}${guestParam(q.guests)}">Request a booking</a></div><p class="small muted">Messaging is a local interactive demo; no live chef receives messages.</p>
       <h2 style="font-size:26px;margin-top:30px">Set menus</h2>
       ${c.menus.map((m, k) => `<div class="menu">${m.img ? `<img class="mimg" src="${m.img}" alt="${esc(m.n)} (AI-generated demo photo)" loading="lazy">` : ''}<div class="mh"><h3>${esc(m.n)}</h3><span class="pp"><b>${money(m.p)}</b> / guest</span></div><ul>${m.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul><a class="btn btn-primary" href="#/request?chef=${c.id}&amp;menu=${k}${guestParam(q.guests)}">Request this menu</a></div>`).join('')}
       <p class="small muted">Price includes shopping, cooking, serving and clean-up. ChefMii booking fee of 15% is added at checkout.</p></div></div>`;
@@ -498,7 +500,7 @@ function privacyPage() {
   <tr><td>Chefs: name, contact details, social handle, area, cuisines, menus, prices, videos and photos</td><td>To verify chefs and show their profile</td><td>Contract; consent for using videos in marketing</td><td>While the chef is active, then up to 6 years</td></tr>
   <tr><td>Chef checks: that ID, council registration, food hygiene and allergen training and insurance were checked, with expiry dates</td><td>Safety of hosts and fraud prevention</td><td>Legitimate interests</td><td>While the chef is active, then up to 6 years. We never keep copies of ID documents</td></tr>
   <tr><td>Chef accounts: name, email, password (stored only as a secure hash), cuisine, area, profile text, prices, uploaded videos and photos</td><td>To run your chef account and show your profile and ChefMii TV videos after review</td><td>Contract</td><td>While your account is open; delete it any time from your dashboard</td></tr>
-  <tr><td>VIP waitlist: email, optional first name, interest, optional feedback, consent and signup date</td><td>To register your interest, understand your suggestions and send early-access and launch updates</td><td>Consent; withdraw by contacting us</td><td>Until you withdraw or the waitlist programme ends; reviewed periodically</td></tr><tr><td>Your cookie choice</td><td>To remember your choice</td><td>Legitimate interests; strictly necessary storage</td><td>12 months</td></tr></table>
+  <tr><td>VIP waitlist: email, optional first name, interest, optional feedback, consent and signup date</td><td>To register your interest, understand your suggestions and send early-access and launch updates</td><td>Consent; withdraw by contacting us</td><td>Until you withdraw or the waitlist programme ends; reviewed periodically</td></tr><tr><td>Demo conversations</td><td>Test the customer and chef messaging experience. Do not enter personal or sensitive information.</td><td>Local browser storage only; not sent to ChefMii or real chefs</td><td>Until you clear the conversation or browser data</td></tr><tr><td>Your cookie choice</td><td>To remember your choice</td><td>Legitimate interests; strictly necessary storage</td><td>12 months</td></tr></table>
   <h2>3. Who we share it with</h2><p>Your booked chef (only what they need for your event, including allergies if you consented). Service providers who host or run ChefMii for us: Vercel (website hosting), Google (forms and email), a payment provider when payments launch, and, if switched on, an AI model provider that processes concierge requests. We do not sell your data and we do not use advertising cookies.</p>
   <h2>4. International transfers</h2><p>Some providers process data outside the UK, for example in the United States. Where they do, we rely on UK adequacy regulations (including the UK-US data bridge where the provider is certified) or the UK International Data Transfer Agreement or Addendum.</p>
   <h2>5. Your rights</h2><p>You can ask to access, correct or delete your data, restrict or object to how we use it, move it to another service, and withdraw consent at any time (for example for allergy information or marketing). Contact us using the details above. We reply within one month.</p>
@@ -563,11 +565,12 @@ function bindReveal(){
 }
 /* ---------- router ---------- */
 async function render() {
-  stopWatch(); stopWatch = () => {}; stopReveal(); stopReveal=()=>{}; stopTv();
+  stopWatch(); stopWatch = () => {}; stopReveal(); stopReveal=()=>{}; stopTv(); stopMessages();
   const h = location.hash.replace(/^#\/?/, ''); const [path, qs] = h.split('?'); const parts = path.split('/'); const q = Object.fromEntries(new URLSearchParams(qs || ''));
   let html, after;
   switch (parts[0]) {
     case 'waitlist': html = waitlistPage(); after = bindWaitlist; break;
+    case 'messages': html = messagesPage(parts[1],q); after = () => bindMessages(render); break;
     case 'chefs': html = chefsPage(q); after = bindSearch; break;
     case 'chef': html = chefPage(parts[1],q); after = bindChef; break;
     case 'concierge': html = conciergePage(q); after = () => bindConcierge('cg', q.q || ''); break;
@@ -596,7 +599,7 @@ async function render() {
   $('#drawerAuth').innerHTML = me ? `<a href="#/dashboard">Chef dashboard</a>` : `<a href="#/login">Chef log in</a><a href="#/signup">Join as a chef</a>`;
   $('#drawer').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
   window.scrollTo({top:0,left:0,behavior:'instant'});
-  document.title = ({ waitlist: 'VIP waitlist', tv: 'ChefMii TV', signup: 'Chef sign up', login: 'Log in', dashboard: 'Chef dashboard', chefs: 'Find a chef', chef: 'Chef profile', concierge: 'AI concierge', request: 'Request a chef', join: 'For chefs', privacy: 'Privacy policy', cookies: 'Cookie policy', admin: 'Founder view', how: 'How it works' }[parts[0]] || 'Book a West African private chef in London') + ' · ChefMii';
+  document.title = ({ messages: 'Messages', waitlist: 'VIP waitlist', tv: 'ChefMii TV', signup: 'Chef sign up', login: 'Log in', dashboard: 'Chef dashboard', chefs: 'Find a chef', chef: 'Chef profile', concierge: 'AI concierge', request: 'Request a chef', join: 'For chefs', privacy: 'Privacy policy', cookies: 'Cookie policy', admin: 'Founder view', how: 'How it works' }[parts[0]] || 'Book a West African private chef in London') + ' · ChefMii';
 }
 $('#burger').onclick = () => { $('#drawer').style.top = Math.max(0, document.querySelector('.nav').getBoundingClientRect().bottom) + 'px'; const o = $('#drawer').classList.toggle('open'); $('#burger').setAttribute('aria-expanded', String(o)); };
 $('#cookieSettings').onclick = cookieModal;

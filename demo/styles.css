@@ -542,3 +542,22 @@ body.cookie-open .cs-fab{display:none}
 
 
 #tvPlayerHost{scroll-margin-top:90px}
+
+
+/* ChefMii messaging: customer and chef inbox prototype */
+.cm-chat-page{padding:36px 0 60px;background:#fff8f4;min-height:70vh}
+.cm-chat-title{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.cm-chat-title h1{font-size:clamp(32px,5vw,48px);margin:4px 0 6px}
+.cm-chat-notice{padding:14px 18px;background:#fff;border:1px solid #eadbd2;border-radius:12px;margin-bottom:18px;font-size:14px}.cm-chat-notice p{margin:4px 0 8px;line-height:1.5;color:#625952}.cm-chat-notice a,.cm-chat-footer a,.cm-chat-header a{color:#a52e20;font-weight:600}
+.cm-chat-layout{display:grid;grid-template-columns:minmax(210px,300px) minmax(0,1fr);border:1px solid #e7dcd5;border-radius:18px;background:#fff;overflow:hidden;min-height:560px}
+.cm-chat-sidebar{border-right:1px solid #e7dcd5;padding:16px 10px;background:#fff}.cm-chat-sidebar h2{font:700 18px var(--sans);margin:0 8px 12px}
+.cm-chat-thread{display:flex;align-items:center;gap:10px;padding:12px 10px;border-radius:10px;color:var(--ink);text-decoration:none;min-width:0}.cm-chat-thread.active{background:#fff0eb;box-shadow:inset 3px 0 #c93a26}.cm-chat-thread:hover{background:#f8f4f1}.cm-chat-thread img,.cm-chat-header img{width:44px;height:44px;object-fit:cover;border-radius:50%;flex-shrink:0}.cm-chat-thread>span:not(.cm-chat-dot){min-width:0;flex:1}.cm-chat-thread b,.cm-chat-thread small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cm-chat-thread small,.cm-chat-header small{color:#726761;font-size:12px}.cm-chat-dot{height:7px;width:7px;background:#c93a26;border-radius:50%;flex:none}
+.cm-chat-main{min-width:0;display:flex;flex-direction:column;background:#fbf9f7}.cm-chat-header{display:flex;gap:12px;align-items:center;padding:16px 20px;background:white;border-bottom:1px solid #eee6e1}.cm-chat-header>div{flex:1;min-width:0}.cm-chat-header small{display:block}.cm-chat-header a{font-size:13px}
+.cm-chat-log{display:flex;flex-direction:column;gap:14px;flex:1;min-height:230px;height:36vh;max-height:500px;overflow:auto;padding:20px;overscroll-behavior:contain}
+.cm-chat-empty,.cm-chat-placeholder{padding:24px;color:#70655e;text-align:center}.cm-chat-log .cm-chat-empty{margin:auto}.cm-chat-empty p{margin-top:5px}.cm-chat-placeholder{margin:auto}
+.cm-chat-message{max-width:min(85%,520px);padding:10px 14px;background:#fff;border:1px solid #e5ded8;border-radius:14px 14px 14px 4px;align-self:flex-start;overflow-wrap:anywhere}.cm-chat-message.own{align-self:flex-end;background:#a52e20;color:#fff;border-color:#a52e20;border-radius:14px 14px 4px 14px}.cm-chat-message>span,.cm-chat-message time{display:block;font-size:11px;opacity:.85}.cm-chat-message p{white-space:pre-wrap;line-height:1.5;margin:4px 0}
+.cm-chat-bottom{background:#fff;padding:14px 20px;border-top:1px solid #eee6e1}.cm-chat-prompts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.cm-chat-prompts button{font:500 12px var(--sans);background:#fff5f1;color:#9a291c;border:1px solid #efd3ca;padding:8px 11px;border-radius:20px;cursor:pointer}.cm-chat-bottom label{font-size:13px;font-weight:700;display:block;margin:0 0 6px}.cm-chat-bottom textarea{width:100%;font:inherit;resize:vertical;min-height:70px;border:1px solid #cfc3bc;border-radius:10px;padding:12px}.cm-chat-actions,.cm-chat-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}.cm-chat-actions small{color:#716760}.cm-chat-footer{font-size:13px;border-top:1px solid #eee6e1;padding-top:12px}.cm-chat-footer button:disabled{opacity:.4;cursor:not-allowed}
+.cm-profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.cm-chat-page :focus-visible{outline:2px solid #c93a26;outline-offset:3px}
+@media(max-width:700px){.cm-chat-page{padding:22px 0 35px}.cm-chat-title{align-items:flex-start;flex-wrap:wrap}.cm-chat-layout{grid-template-columns:1fr}.cm-chat-sidebar{border-right:0;border-bottom:1px solid #e7dcd5;padding:10px}.cm-chat-sidebar h2{font-size:15px;margin:0 4px 7px}#cmChatList{display:flex;overflow-x:auto;gap:6px}.cm-chat-thread{flex:0 0 145px;padding:9px 6px}.cm-chat-thread img{width:34px;height:34px}.cm-chat-thread b{font-size:13px}.cm-chat-thread small{font-size:11px}.cm-chat-header,.cm-chat-bottom,.cm-chat-log{padding:12px}.cm-chat-log{height:33svh}.cm-chat-prompts button{font-size:11px}.cm-chat-notice{padding:12px}.cm-chat-message{max-width:90%}}
+
+
+.tv-episode-links{flex-wrap:wrap}
