@@ -463,3 +463,22 @@ body.cookie-open .cs-fab{display:none}
 @media(prefers-reduced-motion:reduce){
   .cm-revealed,.watch-intro>* , .watch-panel,.watch-slide .watch-detail,.watch-slide .watch-slide-top,.chef-workspace .kpi{animation:none!important;transform:none!important;opacity:1!important}
 }
+
+/* VIP early-access registration */
+.vip-page{background:#fff7f3;padding:clamp(32px,6vw,80px) 0;color:#1c1c1e}
+.vip-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(25px,6vw,84px);align-items:center;max-width:1110px}
+.vip-story h1{font-family:var(--sans);font-size:clamp(45px,6.5vw,76px);line-height:1.02;letter-spacing:-.045em;margin:12px 0 20px}.vip-story h1 span{color:#c93a26}
+.vip-story>p:not(.eyebrow){max-width:500px;line-height:1.6}.vip-story>p:not(.small){font-size:18px}
+.vip-benefits{display:grid;gap:12px;margin:24px 0}.vip-benefits div{display:flex;align-items:center;gap:12px;font-weight:500}.vip-benefits b{font-size:12px;background:#fde0da;color:#a82f1e;border-radius:50%;width:32px;height:32px;display:grid;place-items:center}
+.vip-pictures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:9px}.vip-pictures img{width:100%;height:142px;object-fit:cover;border-radius:12px}
+.vip-form-card{background:#fff;border:1px solid #efddd5;border-radius:23px;padding:clamp(22px,4vw,38px);box-shadow:0 18px 60px #67321a13;min-width:0}
+.vip-tag{display:inline-block;background:#fdece9;color:#a82f1e;font-size:11px;font-weight:700;letter-spacing:.12em;border-radius:99px;padding:7px 12px}
+.vip-form-card h2{font:700 clamp(30px,3.8vw,42px)/1.12 var(--sans);letter-spacing:-.03em;margin:8px 0 10px}
+.vip-form-card .f{margin:15px 0}.vip-form-card input:not([type=radio]):not([type=checkbox]){width:100%;min-height:50px;border:1px solid #c7c4c1;border-radius:10px;padding:12px;font:inherit}
+.vip-roles{border:0;padding:0;margin:18px 0;display:grid;gap:8px}.vip-roles legend{font-weight:700;margin-bottom:8px}.vip-roles label{display:flex;align-items:center;gap:9px;border:1px solid #e7e1dd;border-radius:10px;padding:10px 12px;cursor:pointer;min-height:44px}.vip-roles label:has(input:checked){background:#fff3f0;border-color:#c93a26}
+.vip-roles input,.vip-consent input{accent-color:#c93a26;flex:none;width:18px;height:18px}.vip-consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;color:#444;margin:18px 0}.vip-consent input{margin:2px 0 0}.vip-consent a,.vip-foot a,.vip-chef-link{color:#a82f1e;text-decoration:underline}
+.vip-form-card .vip-submit{width:100%;min-height:54px;background:#c93a26;font-weight:700;justify-content:space-between}.vip-form-card .vip-submit:disabled{opacity:.6}
+.vip-foot{text-align:center;font-size:13px;color:#666;margin:20px 0 0}.vip-check{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#e6f4ec;color:#1f7a4d;font-size:26px;font-weight:700;margin:15px 0}
+.vip-chef-link{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:14px;font-weight:500}
+@media(max-width:760px){.vip-grid{grid-template-columns:1fr;gap:24px}.vip-story h1{font-size:clamp(40px,9vw,56px)}.vip-pictures img{height:110px}.vip-form-card{padding:22px}.vip-story>p:not(.small){font-size:16px}}
+@media(prefers-reduced-motion:no-preference){.vip-story h1,.vip-form-card{animation:cm-rise 450ms var(--motion-ease) both}.vip-form-card{animation-delay:70ms}}
