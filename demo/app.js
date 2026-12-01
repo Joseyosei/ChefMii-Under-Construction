@@ -167,6 +167,7 @@ function waitlistPage(){
   <form id="vipForm"><div class="f"><label for="vipName">First name <span class="muted">(optional)</span></label><input id="vipName" name="name" autocomplete="given-name" maxlength="80" placeholder="Your first name"></div>
   <div class="f"><label for="vipEmail">Email address</label><input id="vipEmail" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div>
   <fieldset class="vip-roles"><legend>I'm interested in</legend><label><input type="radio" name="role" value="host" required checked> Booking a chef</label><label><input type="radio" name="role" value="chef" required> Joining as a chef</label><label><input type="radio" name="role" value="both" required> Both</label></fieldset>
+  <div class="f vip-feedback"><label for="vipFeedback">What problem should ChefMii solve? <span class="muted">(optional)</span></label><p id="vipFeedbackHelp" class="small muted">Tell us about challenges finding, booking or working as a chef, or ideas that would make ChefMii better. Please do not include sensitive personal information.</p><textarea id="vipFeedback" name="feedback" rows="5" maxlength="1000" aria-describedby="vipFeedbackHelp vipFeedbackCount" placeholder="Share your challenges, suggestions or ideas here..."></textarea><p id="vipFeedbackCount" class="small muted" style="text-align:right;margin:4px 0 0">0 / 1,000 characters</p></div>
   <div hidden aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
   <div class="vip-consent"><input type="checkbox" id="vipConsent" name="consent" required><label for="vipConsent">I agree to receive ChefMii waitlist and launch updates by email. I can withdraw at any time. <a href="#/privacy">Privacy policy</a>.</label></div>
   <p id="vipError" role="alert" class="err"></p><button class="btn btn-primary vip-submit" type="submit">Join the VIP waitlist <span aria-hidden="true">→</span></button></form>
@@ -175,6 +176,8 @@ function waitlistPage(){
 }
 function bindWaitlist(){
   const form=$('#vipForm');if(!form)return;
+  const feedback=$('#vipFeedback'), feedbackCount=$('#vipFeedbackCount');
+  feedback.addEventListener('input',()=>{feedbackCount.textContent=feedback.value.length.toLocaleString('en-GB')+' / 1,000 characters';});
   form.onsubmit=async e=>{
     e.preventDefault();if(!form.reportValidity())return;
     const data=Object.fromEntries(new FormData(form).entries());
@@ -184,7 +187,7 @@ function bindWaitlist(){
       const result=await response.json().catch(()=>({}));
       if(!response.ok||result.ok!==true)throw new Error(result.error||'Registration could not be saved. Please try again.');
       if(!form.isConnected)return;
-      form.reset();form.hidden=true;const success=$('#vipSuccess');success.hidden=false;success.focus();
+      form.reset();feedbackCount.textContent='0 / 1,000 characters';form.hidden=true;const success=$('#vipSuccess');success.hidden=false;success.focus();
     }catch(error){if(form.isConnected)err.textContent=error.name==='TimeoutError'?'The request timed out. Please try again.':error.message||'Please try again.';}
     finally{button.disabled=false;button.textContent='Join the VIP waitlist →';}
   };
@@ -495,7 +498,7 @@ function privacyPage() {
   <tr><td>Chefs: name, contact details, social handle, area, cuisines, menus, prices, videos and photos</td><td>To verify chefs and show their profile</td><td>Contract; consent for using videos in marketing</td><td>While the chef is active, then up to 6 years</td></tr>
   <tr><td>Chef checks: that ID, council registration, food hygiene and allergen training and insurance were checked, with expiry dates</td><td>Safety of hosts and fraud prevention</td><td>Legitimate interests</td><td>While the chef is active, then up to 6 years. We never keep copies of ID documents</td></tr>
   <tr><td>Chef accounts: name, email, password (stored only as a secure hash), cuisine, area, profile text, prices, uploaded videos and photos</td><td>To run your chef account and show your profile and ChefMii TV videos after review</td><td>Contract</td><td>While your account is open; delete it any time from your dashboard</td></tr>
-  <tr><td>VIP waitlist: email, optional first name, interest, consent and signup date</td><td>To register your interest and send early-access and launch updates</td><td>Consent; withdraw by contacting us</td><td>Until you withdraw or the waitlist programme ends; reviewed periodically</td></tr><tr><td>Your cookie choice</td><td>To remember your choice</td><td>Legitimate interests; strictly necessary storage</td><td>12 months</td></tr></table>
+  <tr><td>VIP waitlist: email, optional first name, interest, optional feedback, consent and signup date</td><td>To register your interest, understand your suggestions and send early-access and launch updates</td><td>Consent; withdraw by contacting us</td><td>Until you withdraw or the waitlist programme ends; reviewed periodically</td></tr><tr><td>Your cookie choice</td><td>To remember your choice</td><td>Legitimate interests; strictly necessary storage</td><td>12 months</td></tr></table>
   <h2>3. Who we share it with</h2><p>Your booked chef (only what they need for your event, including allergies if you consented). Service providers who host or run ChefMii for us: Vercel (website hosting), Google (forms and email), a payment provider when payments launch, and, if switched on, an AI model provider that processes concierge requests. We do not sell your data and we do not use advertising cookies.</p>
   <h2>4. International transfers</h2><p>Some providers process data outside the UK, for example in the United States. Where they do, we rely on UK adequacy regulations (including the UK-US data bridge where the provider is certified) or the UK International Data Transfer Agreement or Addendum.</p>
   <h2>5. Your rights</h2><p>You can ask to access, correct or delete your data, restrict or object to how we use it, move it to another service, and withdraw consent at any time (for example for allergy information or marketing). Contact us using the details above. We reply within one month.</p>
