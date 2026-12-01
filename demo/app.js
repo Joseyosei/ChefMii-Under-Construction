@@ -83,8 +83,8 @@ function avatar(c, size = 44) {
   return c.photo ? `<img class="avatar" style="width:${size}px;height:${size}px" src="${c.photo}" alt="">`
     : `<span class="avatar" style="width:${size}px;height:${size}px;background:${c.tone}">${initials(c.name)}</span>`;
 }
-function chefCard(c) {
-  return `<a class="card" href="#/chef/${c.id}">
+function chefCard(c, guests = null) {
+  return `<a class="card" href="#/chef/${c.id}${guestQuery(guests)}">
     <div class="cover">${cover(c)}<span class="pill">${ic('shield')}Verified</span>${c.clip ? '<span class="vidtag">Cooking video</span>' : ''}<span class="demo-tag">Demo profile</span><span class="play" aria-hidden="true"></span></div>
     <div class="cbody"><div class="top"><h3>${esc(c.name)}</h3><span class="rate"><span class="s">★</span> <b>${c.rating.toFixed(1)}</b> <span class="muted">(${c.reviews})</span></span></div>
       <div class="meta">${esc(c.cuisine.join(' and '))} · ${esc(c.area)}</div>
@@ -92,19 +92,28 @@ function chefCard(c) {
       <div class="from">From <b>${money(from(c))}</b> per guest <span class="muted">· min ${c.min}</span></div></div></a>`;
 }
 const AREA_OPTIONS = Object.keys(AREAS);
+const MAX_GUESTS = 300;
+function exactGuests(value) {
+  const raw=String(value??'').trim();
+  if(!/^\d+$/.test(raw))return null;
+  const n=Number(raw);return Number.isSafeInteger(n)&&n>=1&&n<=MAX_GUESTS?n:null;
+}
+function guestParam(value){const n=exactGuests(value);return n===null?'':'&amp;guests='+n;}
+function guestQuery(value){const n=exactGuests(value);return n===null?'':'?guests='+n;}
 function searchPanel(v = {}, compact = false) {
-  const g = v.guests || '';
+  const g = exactGuests(v.guests) ?? '';
   return `<form class="search ${compact ? 'compact' : ''}" id="searchForm" role="search" aria-label="Find chefs">
     <div class="field" onclick="this.querySelector('input').focus()"><label for="sLoc">Location</label><div class="ctl">${ic('pin', 'ic')}<input id="sLoc" name="location" list="areaList" placeholder="e.g. Peckham, E15, East London" value="${esc(v.location || '')}" autocomplete="off"></div>
       <datalist id="areaList">${AREA_OPTIONS.map(a => `<option value="${a}">`).join('')}</datalist></div>
     <div class="field"><label for="sCui">Cuisine style</label><div class="ctl">${ic('fork', 'ic')}<select id="sCui" name="cuisine"><option value="">Any West African</option>${CUISINES.map(c => `<option ${v.cuisine === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>${ic('chev', 'chev')}</div>
-    <div class="field"><label for="sGst">Guest count</label><div class="ctl">${ic('users', 'ic')}<select id="sGst" name="guests"><option value="">Any size</option>${[['10', '8 to 12 guests'], ['20', '13 to 25 guests'], ['35', '26 to 45 guests'], ['50', '46+ guests']].map(([k, l]) => `<option value="${k}" ${String(g) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${ic('chev', 'chev')}</div>
+    <div class="field"><label for="sGst">Number of guests</label><div class="ctl">${ic('users', 'ic')}<input id="sGst" name="guests" type="number" inputmode="numeric" min="1" max="${MAX_GUESTS}" step="1" placeholder="e.g. 17" value="${g}" aria-describedby="sGstHelp"></div><span class="sr" id="sGstHelp">Enter your exact guest count, or leave blank for any size. 1 to ${MAX_GUESTS} guests.</span></div>
     <button class="btn btn-primary go" type="submit">${ic('search')}Find chefs</button></form>`;
 }
 function bindSearch() {
   const f = $('#searchForm'); if (!f) return;
-  f.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(f).entries()); lastSearch.set(d);
-    const q = new URLSearchParams(Object.entries(d).filter(([, x]) => x)).toString(); location.hash = '#/chefs' + (q ? '?' + q : ''); };
+  $('#sGst').oninput=()=>$('#sGst').setCustomValidity('');
+  f.onsubmit = e => { e.preventDefault(); if(!f.reportValidity())return; const d = Object.fromEntries(new FormData(f).entries()); if(d.guests && exactGuests(d.guests)===null){const field=$('#sGst');field.setCustomValidity('Enter a whole number from 1 to '+MAX_GUESTS+'.');field.reportValidity();return;} d.guests=exactGuests(d.guests)?.toString()||''; lastSearch.set(d);
+    const q = new URLSearchParams(Object.entries(d).filter(([key, x]) => x || key==='guests')).toString(); location.hash = '#/chefs' + (q ? '?' + q : ''); };
 }
 
 /* ---------- concierge (AI agent) ---------- */
@@ -125,7 +134,7 @@ async function askAgent(text, filters) {
 }
 function renderAnswer(out) {
   const picks = out.picks.map((p, k) => { const c = CHEFS.find(x => x.id === p.id); const mi = Math.max(0, c.menus.findIndex(m => m.n === p.quote.menu));
-    return `<div class="pick"><span class="rank">${k + 1}</span><div><div class="who">${avatar(c)}<div><a href="#/chef/${c.id}" style="font-weight:700;font-size:17px;text-decoration:none">${esc(c.name)}</a><div class="meta">${esc(c.cuisine.join(' and '))} · ${esc(c.area)}</div></div></div>
+    return `<div class="pick"><span class="rank">${k + 1}</span><div><div class="who">${avatar(c)}<div><a href="#/chef/${c.id}${guestQuery(p.quote.guests)}" style="font-weight:700;font-size:17px;text-decoration:none">${esc(c.name)}</a><div class="meta">${esc(c.cuisine.join(' and '))} · ${esc(c.area)}</div></div></div>
       <ul>${p.reasons.slice(0, 4).map(r => `<li>${ic('check')}${esc(r)}</li>`).join('')}</ul></div>
       <div class="price">${esc(p.quote.menu)}<b>${money(p.quote.total)}</b>${p.quote.guests} guests incl. fee<br><a class="btn btn-primary" style="margin-top:8px;padding:9px 14px;font-size:14px" href="#/request?chef=${c.id}&menu=${mi}&guests=${p.quote.guests}">Request</a></div></div>`; }).join('');
   const allergy = out.intent?.allergy ? `<div class="alert"><b>Allergy check:</b> you mentioned ${esc(out.intent.allergy === 'unspecified' ? 'an allergy' : 'a ' + out.intent.allergy + ' allergy')}. Your chef will confirm every dish before you book. ChefMii never promises a dish is safe.</div>` : '';
@@ -354,7 +363,7 @@ function home() {
   return `${watchLanding(v)}
     <section><div class="wrap">
       <div class="sec-head"><div><p class="eyebrow">Featured</p><h2>Chefs hosts love</h2></div><a class="btn btn-outline" href="#/chefs">See all chefs ${ic('arrow')}</a></div>
-      <div class="grid g3">${CHEFS.slice(0, 3).map(chefCard).join('')}</div></div></section>
+      <div class="grid g3">${CHEFS.slice(0, 3).map(c=>chefCard(c)).join('')}</div></div></section>
     <section class="bg-cream"><div class="wrap concierge">
       <div><p class="eyebrow">AI concierge</p><h2>Describe your party. Get the right chef.</h2>
         <p class="muted">The ChefMii concierge reads your request, searches the demo catalogue, prices menus for your guest count and explains each pick. It respects minimum guest numbers and flags allergies for a chef to confirm before a real booking.</p>
@@ -381,7 +390,7 @@ function faq() {
     <details><summary>Which areas do you cover?</summary><p>All of London for now.</p></details></div></section>`;
 }
 function chefsPage(q) {
-  const v = { ...lastSearch.get(), ...q };
+  const v = { ...lastSearch.get(), ...q }; v.guests=exactGuests(v.guests) ?? '';
   const res = recommendLocal('', { cuisine: v.cuisine, location: v.location, guests: v.guests });
   // filter strictly by cuisine/area/guests for the list, ranked by agent score
   const intent = res.intent;
@@ -391,14 +400,14 @@ function chefsPage(q) {
   const more = list.length >= 3 ? [] : CHEFS.filter(c => !list.includes(c) && (!v.cuisine || c.cuisine.includes(v.cuisine)) && (!v.guests || +v.guests >= c.min)).slice(0, 3 - Math.min(list.length, 2) + 1);
   return `<section style="padding-top:36px"><div class="wrap"><h1 style="font-size:clamp(28px,3.6vw,42px)">West African chefs in London</h1>
     ${searchPanel(v, true)}
-    <div class="toolbar"><span class="muted">${list.length} chef${list.length === 1 ? '' : 's'}${intent.area ? ' in ' + intent.area : ''}${v.cuisine ? ' · ' + v.cuisine : ''}${v.guests ? ' · around ' + v.guests + ' guests' : ''} · ranked by the concierge</span>
+    <div class="toolbar"><span class="muted">${list.length} chef${list.length === 1 ? '' : 's'}${intent.area ? ' in ' + intent.area : ''}${v.cuisine ? ' · ' + v.cuisine : ''}${v.guests ? ' · ' + v.guests + ' guests' : ''} · ranked by the concierge</span>
     <a class="btn btn-ghost" href="#/concierge">Not sure? Ask the concierge ${ic('arrow')}</a></div>
-    <div class="grid">${list.map(chefCard).join('')}</div>
+    <div class="grid">${list.map(c=>chefCard(c,v.guests)).join('')}</div>
     ${!list.length ? `<div class="empty">No chef matches all of that yet. <a href="#/request">Send a request</a> and we will find one.</div>` : ''}
-    ${more.length ? `<h3 style="margin:44px 0 16px">${list.length ? 'More chefs who travel across London' : 'Chefs close to what you asked for'}</h3><div class="grid">${more.map(chefCard).join('')}</div>` : ''}
+    ${more.length ? `<h3 style="margin:44px 0 16px">${list.length ? 'More chefs who travel across London' : 'Chefs close to what you asked for'}</h3><div class="grid">${more.map(c=>chefCard(c,v.guests)).join('')}</div>` : ''}
   </div></section>`;
 }
-function chefPage(id) {
+function chefPage(id, q = {}) {
   const c = CHEFS.find(x => x.id === id); if (!c) return `<section><div class="wrap empty">Chef not found. <a href="#/chefs">See all chefs</a></div></section>`;
   const mediaMain = c.clip
     ? `<div class="video wide"><video class="reel" src="${c.clip}" poster="${c.clipPoster}" autoplay muted loop playsinline controls preload="metadata" aria-label="${esc(c.name)} cooking video"></video></div>
@@ -408,12 +417,12 @@ function chefPage(id) {
   const thumbs = [...(c.clip ? [{ u: c.poster, v: c.video, label: 'Demo reel' }] : []), { u: c.photo }, { u: c.cooking }, ...c.menus.map(m => ({ u: m.img }))].slice(0, 4);
   return `<div class="wrap profile"><div class="media">${mediaMain}
       <div class="thumbs">${thumbs.map((t, i) => `<button class="thumb" data-img="${t.u}" ${t.v ? `data-video="${t.v}"` : ''} aria-label="${t.label || 'View photo ' + (i + 1)}"><img src="${t.u}" alt="" loading="lazy">${t.v ? '<span class="tplay"></span>' : ''}</button>`).join('')}</div></div>
-    <div><a class="back" href="#/chefs">${ic('back')} All chefs</a><p class="eyebrow">${esc(c.cuisine.join(' and '))} · ${esc(c.area)}</p><h1 style="font-size:clamp(32px,4vw,48px)">${esc(c.name)}</h1>
+    <div><a class="back" href="#/chefs${guestQuery(q.guests)}">${ic('back')} All chefs</a><p class="eyebrow">${esc(c.cuisine.join(' and '))} · ${esc(c.area)}</p><h1 style="font-size:clamp(32px,4vw,48px)">${esc(c.name)}</h1>
       <div class="rate"><span class="s">★</span> <b>${c.rating.toFixed(1)}</b> <span class="muted">from ${c.reviews} reviews · demo profile</span></div>
       <div class="badges"><span class="badge">${ic('check')}ID verified</span><span class="badge">${ic('check')}Council registered</span><span class="badge">${ic('check')}Hygiene and allergen trained</span><span class="badge">${ic('check')}Insured</span></div>
       <p>${esc(c.bio)}</p><div class="tags">${c.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}<span class="tag">min ${c.min} guests</span></div>
       <h2 style="font-size:26px;margin-top:30px">Set menus</h2>
-      ${c.menus.map((m, k) => `<div class="menu">${m.img ? `<img class="mimg" src="${m.img}" alt="${esc(m.n)} (AI-generated demo photo)" loading="lazy">` : ''}<div class="mh"><h3>${esc(m.n)}</h3><span class="pp"><b>${money(m.p)}</b> / guest</span></div><ul>${m.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul><a class="btn btn-primary" href="#/request?chef=${c.id}&menu=${k}">Request this menu</a></div>`).join('')}
+      ${c.menus.map((m, k) => `<div class="menu">${m.img ? `<img class="mimg" src="${m.img}" alt="${esc(m.n)} (AI-generated demo photo)" loading="lazy">` : ''}<div class="mh"><h3>${esc(m.n)}</h3><span class="pp"><b>${money(m.p)}</b> / guest</span></div><ul>${m.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul><a class="btn btn-primary" href="#/request?chef=${c.id}&amp;menu=${k}${guestParam(q.guests)}">Request this menu</a></div>`).join('')}
       <p class="small muted">Price includes shopping, cooking, serving and clean-up. ChefMii booking fee of 15% is added at checkout.</p></div></div>`;
 }
 function conciergePage(q) {
@@ -428,7 +437,7 @@ function requestPage(q) {
       <div class="f"><label for="fMenu">Menu</label><select id="fMenu" name="menu"></select></div></div>
     <div class="r2"><div class="f"><label for="fOcc">Occasion</label><select id="fOcc" name="occasion">${OCCASIONS.map(o => `<option>${o}</option>`).join('')}</select></div>
       <div class="f"><label for="fDate">Event date</label><input id="fDate" type="date" name="date" min="${minD}"></div></div>
-    <div class="r2"><div class="f"><label for="fGuests">Guests: <b id="gOut"></b></label><input id="fGuests" type="range" name="guests" min="8" max="60" value="${+q.guests || 20}"></div>
+    <div class="r2"><div class="f"><label for="fGuests">Number of guests</label><input id="fGuests" type="number" inputmode="numeric" name="guests" min="1" max="${MAX_GUESTS}" step="1" required placeholder="e.g. 17" value="${exactGuests(q.guests) ?? ''}" aria-describedby="guestHelp"><p id="guestHelp" class="small muted" style="margin:5px 0 0">Enter the exact number of guests. Chef minimums apply; large events need confirmation.</p></div>
       <div class="f"><label for="fPc">London postcode</label><input id="fPc" name="postcode" placeholder="e.g. E15 1AA" maxlength="9" autocomplete="postal-code"></div></div>
     <div class="f"><label for="fDiet">Dietary needs or allergies (optional)</label><textarea id="fDiet" name="dietary" placeholder="e.g. 2 vegetarians, 1 guest with a peanut allergy"></textarea></div>
     <div class="f check" id="consentBox" style="display:none"><input type="checkbox" id="fConsent"><label for="fConsent" style="font-weight:400;margin:0">I agree that ChefMii can use this allergy and dietary information to plan my menu and share it only with my booked chef. It is deleted 30 days after my event. I can withdraw this at any time.</label></div>
@@ -442,7 +451,7 @@ function requestPage(q) {
 function bindRequest(q) {
   const fc = $('#fChef'), fm = $('#fMenu'), fg = $('#fGuests'), fd = $('#fDiet');
   let wantMenu = q.menu;
-  const calc = () => { const c = CHEFS.find(x => x.id === fc.value), g = +fg.value; $('#gOut').textContent = g;
+  const calc = () => { const c = CHEFS.find(x => x.id === fc.value), g = exactGuests(fg.value); if(g===null){$('#sum').innerHTML='<p class="muted">Enter your guest count (1–'+MAX_GUESTS+') to see a price estimate.</p>';return;}
     if (!c) { $('#sum').innerHTML = `<div class="l"><span>Typical price</span><span>£29 to £42 / guest</span></div><div class="l"><span>Guests</span><span>${g}</span></div><div class="l t"><span>Estimate</span><span>${money(g * 29 * (1 + FEE))} to ${money(g * 42 * (1 + FEE))}</span></div>`; return; }
     const m = c.menus[+fm.value || 0], cp = g * m.p, fee = cp * FEE;
     $('#sum').innerHTML = `<div class="l"><b>${esc(m.n)}</b></div><div class="l"><span>${g} × ${money(m.p)}</span><span>${money(cp)}</span></div><div class="l"><span>Booking fee (15%)</span><span>${money(fee)}</span></div><div class="l t"><span>Total</span><span>${money(cp + fee)}</span></div>${g < c.min ? `<p class="err">${esc(c.name)} needs at least ${c.min} guests.</p>` : ''}`; };
@@ -452,9 +461,9 @@ function bindRequest(q) {
     if (!d.date) err.push('the event date'); if (!/^[A-Za-z]{1,2}\d/.test((d.postcode || '').trim())) err.push('a London postcode');
     if (!(d.name || '').trim()) err.push('your name'); if (!/^[+0-9 ]{10,16}$/.test((d.phone || '').trim())) err.push('a valid phone number');
     if ((d.dietary || '').trim() && !$('#fConsent').checked) err.push('your consent to use the allergy information');
-    const c = CHEFS.find(x => x.id === d.chef); if (c && +d.guests < c.min) err.push(`at least ${c.min} guests for ${c.name}`);
+    const c = CHEFS.find(x => x.id === d.chef); const guestCount=exactGuests(d.guests); if(guestCount===null)err.push('a whole guest count from 1 to '+MAX_GUESTS); if (c && guestCount!==null && guestCount < c.min) err.push(`at least ${c.min} guests for ${c.name}`);
     if (err.length) { $('#err').textContent = 'Please add ' + err.join(', ') + '.'; return; }
-    const m = c ? c.menus[+d.menu || 0] : null, g = +d.guests;
+    const m = c ? c.menus[+d.menu || 0] : null, g = guestCount;
     const r = { id: 'CM-' + Date.now().toString(36).toUpperCase().slice(-6), created: new Date().toISOString(), status: 'New', chef: c ? c.name : 'Match me', menu: m ? m.n : '', guests: g, occasion: d.occasion, date: d.date, postcode: d.postcode.toUpperCase().trim(), dietary: d.dietary, consent: !!(d.dietary || '').trim(), name: d.name.trim(), phone: d.phone.trim(), notes: d.notes, estimate: m ? Math.round(g * m.p * (1 + FEE)) : null };
     const all = store.get(); all.unshift(r); store.set(all); location.hash = '#/done/' + r.id; };
 }
@@ -557,7 +566,7 @@ async function render() {
   switch (parts[0]) {
     case 'waitlist': html = waitlistPage(); after = bindWaitlist; break;
     case 'chefs': html = chefsPage(q); after = bindSearch; break;
-    case 'chef': html = chefPage(parts[1]); after = bindChef; break;
+    case 'chef': html = chefPage(parts[1],q); after = bindChef; break;
     case 'concierge': html = conciergePage(q); after = () => bindConcierge('cg', q.q || ''); break;
     case 'how': html = howBlock() + faq(); break;
     case 'request': html = requestPage(q); after = () => bindRequest(q); break;
