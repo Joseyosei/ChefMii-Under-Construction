@@ -147,22 +147,175 @@ function bindConcierge(id = 'cg', seed = '') {
 }
 
 /* ---------- pages ---------- */
+function watchLanding(v) {
+  return `<style>
+  .watch-home{--watch-coral:#F04E37;background:#fff;color:#1c1c1e;padding:36px 0 42px}
+  .watch-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,440px);gap:clamp(28px,6vw,84px);align-items:center;max-width:1160px}
+  .watch-intro h1{font-family:var(--sans);font-size:clamp(38px,5vw,67px);font-weight:700;line-height:1.06;letter-spacing:-.045em;margin:12px 0 18px}
+  .watch-intro h1 span{color:#C93A26}
+  .watch-kicker{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#C93A26}
+  .watch-intro .watch-lead{font-size:19px;line-height:1.55;color:#5f5f66;max-width:490px}
+  .watch-actions{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+  .watch-home .watch-primary{background:#C93A26;color:#fff;border:0;box-shadow:none;min-height:48px;font-weight:700}
+  .watch-home .watch-primary:hover{background:#A82F1E}
+  .watch-mini{display:flex;align-items:center;gap:8px;margin:20px 0;color:#5f5f66;font-size:14px}
+  .watch-faces{display:flex;padding-left:4px}
+  .watch-faces img{width:35px;height:35px;object-fit:cover;border-radius:50%;border:2px solid #fff;margin-left:-4px}
+  .watch-panel{position:relative;min-width:0;border-radius:24px;background:#161616;overflow:hidden;color:#fff;box-shadow:0 16px 44px rgba(22,22,22,.17)}
+  .watch-top{background:#161616;padding:13px 14px 10px;display:flex;flex-direction:column;gap:9px}
+  .watch-topline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .watch-topline b{font-size:18px;letter-spacing:-.02em}
+  .watch-topline b span{color:#FF8C7B}
+  .watch-topline small{font-size:11px;color:#e0e0e0}
+  .watch-filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+  .watch-filter{flex:none;min-height:36px;padding:5px 12px;border:1px solid #777;border-radius:999px;background:#252525;color:#fff;font:500 13px var(--sans);cursor:pointer}
+  .watch-filter[aria-pressed=true]{background:#C93A26;border-color:#C93A26;font-weight:700}
+  .watch-feed{height:clamp(390px,62vh,610px);overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:thin;background:#080808}
+  .watch-slide{position:relative;min-height:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#151515;isolation:isolate}
+  .watch-slide[hidden]{display:none!important}
+  .watch-poster,.watch-slide video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .watch-poster{z-index:-2}
+  .watch-slide video{z-index:-1}
+  .watch-slide video.watch-unavailable{visibility:hidden}
+  .watch-slide:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(0,0,0,.54) 0%,transparent 29%,transparent 43%,rgba(0,0,0,.92) 100%);pointer-events:none}
+  .watch-slide-top{position:absolute;inset:14px 14px auto;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:1}
+  .watch-demo{background:rgba(0,0,0,.74);color:#fff;border-radius:999px;padding:6px 9px;font-size:11px;font-weight:700}
+  .watch-video-tools{display:flex;gap:6px}
+  .watch-video-tools button,.watch-nav button{background:#252525;color:white;border:1px solid #777;border-radius:999px;min-height:40px;min-width:42px;padding:6px 10px;font:500 13px var(--sans);cursor:pointer}
+  .watch-detail{position:absolute;inset:auto 16px 18px;z-index:1;color:#fff}
+  .watch-detail h2{font-family:var(--sans);font-size:29px;letter-spacing:-.02em;margin:5px 0}
+  .watch-detail p{margin:0 0 6px;font-size:14px;line-height:1.45}
+  .watch-detail .watch-price{font-size:18px;font-weight:700;margin:8px 0}
+  .watch-detail .watch-menu{font-size:12px;color:#eee}
+  .watch-bookrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .watch-bookrow .watch-profile{color:#fff;font-size:14px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+  .watch-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;background:#161616}
+  .watch-nav span{font-size:12px;color:#e0e0e0}
+  .watch-nav button:disabled{opacity:.45;cursor:default}
+  .watch-search{max-width:1160px;margin-top:32px}
+  .watch-search .search{box-shadow:none;background:#f7f7f8;border-radius:18px;padding:12px}
+  .watch-search .field{border-radius:13px;background:white}
+  .watch-search .btn-primary{background:#C93A26}
+  @media(max-width:760px){
+    .watch-home{padding:22px 0 28px}
+    .watch-layout{grid-template-columns:1fr;gap:20px}
+    .watch-intro h1{font-size:clamp(32px,8vw,44px);max-width:520px;margin:7px 0 10px}
+    .watch-intro .watch-lead{font-size:16px;margin-bottom:0}
+    .watch-actions{margin:14px 0 0}
+    .watch-mini{display:none}
+    .watch-feed{height:clamp(400px,69svh,650px)}
+    .watch-panel{max-width:460px;width:100%;margin:auto;border-radius:18px}
+    .watch-search{margin-top:22px}
+  }
+  @media(prefers-reduced-motion:reduce){.watch-feed{scroll-behavior:auto}.watch-home *{transition:none!important}}
+  </style>
+  <section class="watch-home" aria-labelledby="watch-title"><div class="wrap watch-layout">
+    <div class="watch-intro"><p class="watch-kicker">ChefMii TV · London</p>
+      <h1 id="watch-title">Watch a chef cook. <span>Book them for your table.</span></h1>
+      <p class="watch-lead">Discover West African private chefs through cooking videos. Find the dishes you love, compare menus and request a chef for your next celebration.</p>
+      <div class="watch-actions"><button type="button" class="btn watch-primary" id="watchJump">Watch chefs cook ${ic('arrow')}</button><a class="btn btn-outline" href="#/join">I'm a chef</a></div>
+      <div class="watch-mini"><div class="watch-faces">${CHEFS.slice(0,4).map(c=>`<img src="${esc(c.photo)}" alt="" loading="lazy">`).join('')}</div><span>${CHEFS.length} demo chefs · clear prices per guest</span></div>
+      <p class="small muted">Explore the prototype. Videos and profiles are demonstration content; no real bookings or payments.</p>
+    </div>
+    <div class="watch-panel" id="watchPanel" tabindex="-1" aria-label="ChefMii TV cooking video feed">
+      <div class="watch-top"><div class="watch-topline"><b>ChefMii <span>TV</span></b><small>Watch · discover · book</small></div>
+      <div class="watch-filters" role="group" aria-label="Filter by cuisine">${['All',...CUISINES].map(c=>`<button type="button" class="watch-filter" data-watch-filter="${esc(c)}" aria-pressed="${c==='All'}">${esc(c)}</button>`).join('')}</div></div>
+      <div class="watch-feed" id="watchFeed" tabindex="0" aria-label="Scroll to watch more chefs">
+        ${CHEFS.map(c=>{
+          const mi=c.menus.findIndex(m=>m.p===from(c));
+          return `<article class="watch-slide" data-watch-id="${esc(c.id)}" aria-label="${esc(c.name)}">
+          <img class="watch-poster" src="${esc(c.clipPoster||c.poster||c.cooking||c.photo)}" alt="" loading="lazy">
+          <video src="${esc(c.clip||c.video)}" poster="${esc(c.clipPoster||c.poster||c.cooking||c.photo)}" muted loop playsinline preload="none" aria-label="${esc(c.name)} cooking"></video>
+          <div class="watch-slide-top"><span class="watch-demo">AI demo · ${esc(c.clip?'Cooking clip':'Chef introduction')}</span><div class="watch-video-tools"><button type="button" data-watch-play aria-label="Play ${esc(c.name)} video">Play</button><button type="button" data-watch-mute aria-label="Unmute ${esc(c.name)} video">Sound off</button></div></div>
+          <div class="watch-detail"><p>${esc(c.cuisine.join(' & '))} · ${esc(c.area)}</p><h2>${esc(c.name)}</h2><p>${esc(c.clipCaption||c.dishes.slice(0,2).join(' · '))}</p>
+          <p class="watch-price">From ${money(from(c))} per guest</p><p class="watch-menu">Minimum ${c.min} guests · booking fee shown in estimate</p>
+          <div class="watch-bookrow"><a class="btn watch-primary" href="#/request?chef=${esc(c.id)}&amp;menu=${mi}&amp;guests=${c.min}">Book this chef</a><a class="watch-profile" href="#/chef/${esc(c.id)}">View profile ›</a></div></div>
+          </article>`;
+        }).join('')}
+      </div>
+      <div class="watch-nav"><button type="button" id="watchPrev" aria-label="Previous chef">↑</button><span id="watchCount" aria-live="polite">1 / ${CHEFS.length} · Swipe for more</span><button type="button" id="watchNext" aria-label="Next chef">↓</button></div>
+    </div>
+  </div><div class="wrap watch-search"><p class="watch-kicker">Planning an event?</p>${searchPanel(v,true)}<p class="small muted" style="margin:12px 0 0">Not sure what to book? <a href="#/concierge">Ask the ChefMii concierge</a>.</p></div></section>`;
+}
+let stopWatch = () => {};
+function bindWatchLanding() {
+  const feed = $('#watchFeed'); if (!feed) return;
+  const cards = [...feed.querySelectorAll('.watch-slide')], prev = $('#watchPrev'), next = $('#watchNext'), count = $('#watchCount');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let active = null, observer, closed = false;
+  const visible = () => cards.filter(c => !c.hidden);
+  const updateControls = () => {
+    const list=visible(), index=Math.max(0,list.indexOf(active));
+    count.textContent=`${list.length?index+1:0} / ${list.length} · Swipe for more`;
+    prev.disabled=index===0; next.disabled=index>=list.length-1;
+  };
+  const tryPlay = card => {
+    if(closed||!card||card.hidden||document.hidden||card!==active||card.dataset.paused==='true') return;
+    const video=card.querySelector('video');
+    if(video.classList.contains('watch-unavailable')) return;
+    video.play().catch(()=>{});
+  };
+  const activate = card => {
+    if(closed||!card||card.hidden) return;
+    const changed=active!==card; active=card;
+    for(const item of cards) if(item!==card) {const v=item.querySelector('video');v.pause();v.muted=true;}
+    if(changed||card.querySelector('video').paused) tryPlay(card);
+    updateControls();
+  };
+  const selectVisible = () => {
+    const rect=feed.getBoundingClientRect();
+    let best=null, max=0;
+    for(const card of visible()) {
+      const r=card.getBoundingClientRect();
+      const h=Math.max(0,Math.min(rect.bottom,r.bottom,window.innerHeight)-Math.max(rect.top,r.top,0));
+      if(h>max){max=h;best=card;}
+    }
+    if(best&&max>=Math.min(feed.clientHeight*.55,window.innerHeight*.55)) activate(best);
+    else {for(const c of cards)c.querySelector('video').pause();}
+  };
+  for(const card of cards) {
+    const v=card.querySelector('video'), play=card.querySelector('[data-watch-play]'), mute=card.querySelector('[data-watch-mute]');
+    v.muted=true; v.defaultMuted=true;
+    if(reduced)card.dataset.paused='true';
+    const sync=()=>{play.textContent=v.paused?'Play':'Pause';play.setAttribute('aria-label',`${v.paused?'Play':'Pause'} ${card.getAttribute('aria-label')} video`);mute.textContent=v.muted?'Sound off':'Sound on';mute.setAttribute('aria-label',`${v.muted?'Unmute':'Mute'} ${card.getAttribute('aria-label')} video`);mute.setAttribute('aria-pressed',String(!v.muted));};
+    for(const event of ['play','pause','volumechange']) v.addEventListener(event,sync);
+    v.addEventListener('error',()=>{v.classList.add('watch-unavailable');v.pause();play.disabled=true;mute.disabled=true;play.textContent='Video unavailable';});
+    play.onclick=()=>{if(v.paused){card.dataset.paused='false';activate(card);}else{card.dataset.paused='true';v.pause();}sync();};
+    mute.onclick=()=>{v.muted=!v.muted;sync();};
+    sync();
+  }
+  // Offset calculation via viewport rect also works with hidden filtered cards.
+  const navigate=delta=>{
+    const list=visible(),i=Math.max(0,list.indexOf(active)),card=list[Math.max(0,Math.min(list.length-1,i+delta))];
+    if(card)feed.scrollTo({top:feed.scrollTop+card.getBoundingClientRect().top-feed.getBoundingClientRect().top,behavior:reduced?'auto':'smooth'});
+  };
+  prev.onclick=()=>navigate(-1);next.onclick=()=>navigate(1);
+  feed.addEventListener('keydown',e=>{if(e.target!==feed)return;if(e.key==='ArrowDown'||e.key==='PageDown'){e.preventDefault();navigate(1);}if(e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();navigate(-1);}});
+  document.querySelectorAll('[data-watch-filter]').forEach(b=>b.onclick=()=>{
+    const selected=b.dataset.watchFilter;
+    document.querySelectorAll('[data-watch-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    for(const card of cards){const c=CHEFS.find(x=>x.id===card.dataset.watchId);card.hidden=selected!=='All'&&!c.cuisine.includes(selected);card.querySelector('video').pause();}
+    feed.scrollTop=0;active=visible()[0]||null;updateControls();selectVisible();
+  });
+  $('#watchJump').onclick=()=>{const panel=$('#watchPanel');panel.scrollIntoView({block:'start',behavior:reduced?'auto':'smooth'});panel.focus({preventScroll:true});};
+  const onVisibility=()=>{if(document.hidden){for(const c of cards)c.querySelector('video').pause();}else selectVisible();};
+  document.addEventListener('visibilitychange',onVisibility);
+  feed.addEventListener('scroll',selectVisible,{passive:true});
+  window.addEventListener('scroll',selectVisible,{passive:true});
+  window.addEventListener('resize',selectVisible,{passive:true});
+  if('IntersectionObserver' in window){observer=new IntersectionObserver(selectVisible,{threshold:[0,.25,.55,.75,1]});for(const c of cards)observer.observe(c);}
+  stopWatch=()=>{closed=true;if(observer)observer.disconnect();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('scroll',selectVisible);window.removeEventListener('resize',selectVisible);for(const c of cards)c.querySelector('video').pause();};
+  active=visible()[0]||null;updateControls();requestAnimationFrame(selectVisible);
+}
 function home() {
   const v = lastSearch.get();
-  return `<section class="hero"><div class="wrap">
-      <p class="eyebrow" style="color:#F4B393">London · West African private chefs</p>
-      <h1>The chef your celebration deserves</h1>
-      <p class="lead">Watch verified West African chefs cook, compare menus and prices per guest, then book. They shop, cook, serve and clean up at your home.</p>
-      ${searchPanel(v)}
-      <div class="ask">Not sure what to book? <a href="#/concierge">Ask the ChefMii concierge</a></div>
-      <div class="proof"><span>${ic('check')}ID verified chefs</span><span>${ic('check')}Food hygiene and allergen trained</span><span>${ic('check')}Insured</span><span>${ic('check')}Payment held until after your event</span></div>
-    </div></section>
+  return `${watchLanding(v)}
     <section><div class="wrap">
       <div class="sec-head"><div><p class="eyebrow">Featured</p><h2>Chefs hosts love</h2></div><a class="btn btn-outline" href="#/chefs">See all chefs ${ic('arrow')}</a></div>
       <div class="grid g3">${CHEFS.slice(0, 3).map(chefCard).join('')}</div></div></section>
     <section class="bg-cream"><div class="wrap concierge">
       <div><p class="eyebrow">AI concierge</p><h2>Describe your party. Get the right chef.</h2>
-        <p class="muted">The ChefMii concierge reads your request, searches verified chefs, prices their menus for your guest count and explains each pick. It only recommends real chefs on ChefMii, respects minimum guest numbers and flags allergies for the chef to confirm.</p>
+        <p class="muted">The ChefMii concierge reads your request, searches the demo catalogue, prices menus for your guest count and explains each pick. It respects minimum guest numbers and flags allergies for a chef to confirm before a real booking.</p>
         <p class="small muted">Prototype: chefs are demo profiles.</p></div>
       ${conciergeBox('hm')}</div></section>
     <section><div class="wrap"><div class="sec-head"><div><p class="eyebrow">Occasions</p><h2>Made for West African celebrations</h2></div></div>
@@ -342,6 +495,7 @@ function bindChef() {
 
 /* ---------- router ---------- */
 async function render() {
+  stopWatch(); stopWatch = () => {};
   const h = location.hash.replace(/^#\/?/, ''); const [path, qs] = h.split('?'); const parts = path.split('/'); const q = Object.fromEntries(new URLSearchParams(qs || ''));
   let html, after;
   switch (parts[0]) {
@@ -359,7 +513,7 @@ async function render() {
     case 'signup': if (auth.current()) return go('#/dashboard'); html = signupPage(); after = () => bindSignup(go); break;
     case 'login': if (auth.current()) return go('#/dashboard'); html = loginPage(); after = () => bindLogin(go); break;
     case 'dashboard': html = await dashboardPage(parts[1] || 'overview'); if (!html) return go('#/login'); after = () => bindDashboard(go, render); break;
-    default: html = home(); after = () => { bindSearch(); bindConcierge('hm'); };
+    default: html = home(); after = () => { bindWatchLanding(); bindSearch(); bindConcierge('hm'); };
   }
   document.querySelectorAll('.modal-bg').forEach(m => m.remove());
   document.body.dataset.route = parts[0] || 'home';
