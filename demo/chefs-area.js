@@ -22,21 +22,28 @@ export const auth = {
     users.save([...users.all(), u]); localStorage.setItem(SESSION, JSON.stringify({ email, at: Date.now() })); return u;
   },
   async login(email, pw) {
-    const u = users.all().find(x => x.email === email.trim().toLowerCase()); if (!u || await hash(pw, u.salt) !== u.hash) throw new Error('Email or password is not right.');
+    const u = users.all().find(x => x.email === email.trim().toLowerCase()); if (!u || await hash(pw, u.salt) !== u.hash) throw new Error('Email or password is not right. Demo accounts only exist in the browser where they were created.');
     localStorage.setItem(SESSION, JSON.stringify({ email: u.email, at: Date.now() })); return u;
   },
   logout() { localStorage.removeItem(SESSION); },
   update(patch) { const a = users.all(); const i = a.findIndex(u => u.email === auth.current()?.email); if (i < 0) return; a[i] = { ...a[i], ...patch }; users.save(a); return a[i]; },
-  remove() { const me = auth.current(); if (!me) return; users.save(users.all().filter(u => u.email !== me.email)); media.removeAll(me.email); auth.logout(); }
+  async remove() { const me = auth.current(); if (!me) return; await media.removeAll(me.email); users.save(users.all().filter(u => u.email !== me.email)); auth.logout(); }
 };
 
 /* ---------- media store (IndexedDB) ---------- */
 const DB = 'chefmii_media';
-function db() { return new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('items', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function db() { return new Promise((res, rej) => {
+  let settled=false; const r=indexedDB.open(DB,1);
+  const fail=err=>{if(settled)return;settled=true;clearTimeout(timer);rej(err);};
+  const timer=setTimeout(()=>fail(new Error('Local media storage unavailable')),3000);
+  r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('items'))r.result.createObjectStore('items',{keyPath:'id'});};
+  r.onsuccess=()=>{if(settled){r.result.close();return;}settled=true;clearTimeout(timer);res(r.result);};
+  r.onerror=()=>fail(r.error);r.onblocked=()=>fail(new Error('Local media storage blocked'));
+}); }
 export const media = {
-  async all() { try { const d = await db(); return await new Promise(r => { const q = d.transaction('items').objectStore('items').getAll(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); } catch { return []; } },
-  async add(item) { const d = await db(); await new Promise((r, j) => { const t = d.transaction('items', 'readwrite'); t.objectStore('items').put(item); t.oncomplete = r; t.onerror = () => j(t.error); }); },
-  async remove(id) { const d = await db(); await new Promise(r => { const t = d.transaction('items', 'readwrite'); t.objectStore('items').delete(id); t.oncomplete = r; }); },
+  async all() { try { const d = await db(); return await new Promise(r => { const q = d.transaction('items').objectStore('items').getAll(); q.onsuccess = () => { d.close(); r(q.result || []); }; q.onerror = () => { d.close(); r([]); }; }); } catch { return []; } },
+  async add(item) { const d = await db(); await new Promise((r, j) => { const t = d.transaction('items', 'readwrite'); t.objectStore('items').put(item); t.oncomplete = () => {d.close();r();}; t.onerror = () => {d.close();j(t.error);}; t.onabort = () => {d.close();j(t.error||new Error('Storage transaction aborted'));}; }); },
+  async remove(id) { const d = await db(); await new Promise(r => { const t = d.transaction('items', 'readwrite'); t.objectStore('items').delete(id); t.oncomplete = () => {d.close();r();}; t.onerror = () => {d.close();r();}; t.onabort = () => {d.close();r();}; }); },
   async removeAll(email) { for (const m of await media.all()) if (m.owner === email) await media.remove(m.id); }
 };
 
@@ -121,7 +128,8 @@ export async function dashboardPage(tab = 'overview') {
   const mine = (await media.all()).filter(m => m.owner === me.email);
   const done = STEPS.filter(s => me.checks?.[s[0]]).length;
   const profileFields = ['bio', 'dishes'].filter(k => (me[k] || '').trim()).length + (mine.length ? 1 : 0);
-  const tabs = [['overview', 'Overview'], ['profile', 'Profile'], ['media', 'My videos'], ['bookings', 'Bookings'], ['verify', 'Verification']];
+  const tabs = [['overview', 'Overview'], ['bookings', 'Bookings'], ['profile', 'Profile & pricing'], ['media', 'Videos & photos'], ['verify', 'Verification'], ['settings', 'Settings']];
+  if(!tabs.some(t=>t[0]===tab))tab='overview';
   let body = '';
   if (tab === 'overview') body = `<div class="kpis"><div class="kpi"><span>Verification</span><b>${done}/7</b><small>steps done</small></div><div class="kpi"><span>Profile</span><b>${Math.round(((profileFields + 2) / 5) * 100)}%</b><small>complete</small></div><div class="kpi"><span>Videos</span><b>${mine.length}</b><small>uploaded</small></div><div class="kpi"><span>Bookings</span><b>0</b><small>this month</small></div></div>
     <div class="panel"><h3>Next steps</h3><ol class="todo">${!(me.bio || '').trim() ? '<li><a href="#/dashboard/profile">Add your bio and signature dishes</a></li>' : ''}${!mine.length ? '<li><a href="#/dashboard/media">Upload your first cooking video</a></li>' : ''}<li><a href="#/dashboard/verify">Book your screening call</a></li></ol></div>`;
@@ -131,26 +139,33 @@ export async function dashboardPage(tab = 'overview') {
     <div class="f"><label>Bio</label><textarea name="bio" maxlength="400" placeholder="Where you learned to cook, what you cook best, which occasions you love">${esc(me.bio)}</textarea></div>
     <div class="r2"><div class="f"><label>Price from (per guest, £)</label><input name="price" type="number" min="15" max="200" value="${me.price}"></div><div class="f"><label>Minimum guests</label><input name="minGuests" type="number" min="2" max="100" value="${me.minGuests}"></div></div>
     <p class="err" id="pfMsg"></p><button class="btn btn-primary">Save profile</button></form>`;
-  if (tab === 'media') body = `<form id="mf" class="panel"><h3>Upload to ChefMii TV</h3><p class="muted small">Short cooking videos (up to 60 seconds) or food photos. Every upload is reviewed by ChefMii before hosts can see it.</p>
+  if (tab === 'media') body = `<form id="mf" class="panel"><h3>Upload to ChefMii TV</h3><p class="muted small">Upload cooking videos or food photos. In this prototype, uploads remain private to your browser and are not sent for review.</p>
     <div class="drop" id="drop"><input type="file" id="mFile" accept="video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp"><p><b>Choose a video or photo</b><br><span class="small muted">MP4, MOV, WebM, JPG or PNG · up to 50 MB</span></p></div>
     <div class="r2" style="margin-top:12px"><div class="f"><label for="mTitle">Title</label><input id="mTitle" maxlength="80" placeholder="e.g. Smoky party jollof for 30"></div><div class="f"><label for="mDish">Dish</label><input id="mDish" maxlength="60" placeholder="e.g. Jollof rice"></div></div>
     <div class="f check"><input type="checkbox" id="mOk"><label for="mOk" style="font-weight:400;margin:0">This is my own content, and everyone who appears in it agreed to be filmed and shown on ChefMii.</label></div>
     <p class="err" id="mErr"></p><button class="btn btn-primary">Upload</button></form>
-    <div class="panel"><h3>My videos</h3>${mine.length ? `<div class="mgrid">${mine.map(m => `<div class="mitem">${m.type.startsWith('image') ? `<img data-blob="${m.id}" alt="">` : `<video data-blob="${m.id}" muted controls playsinline preload="metadata"></video>`}<b>${esc(m.title)}</b><span class="small muted">${esc(m.dish)} · ${esc(m.status)}</span><button class="btn btn-ghost small" data-del="${m.id}">Delete</button></div>`).join('')}</div>` : '<p class="muted">No uploads yet.</p>'}</div>`;
-  if (tab === 'bookings') body = `<div class="panel"><h3>Bookings</h3><p class="muted">No booking requests yet. When a host requests you, it appears here with the date, guests, postcode, menu and any ALLERGY CHECK.</p>
+    <div class="panel"><h3>My videos</h3>${mine.length ? `<div class="mgrid">${mine.map(m => `<div class="mitem">${m.type.startsWith('image') ? `<img data-blob="${m.id}" alt="">` : `<video data-blob="${m.id}" muted controls playsinline preload="metadata"></video>`}<b>${esc(m.title)}</b><span class="small muted">${esc(m.dish)} · ${esc(m.status)}</span><button class="btn btn-ghost small" data-del="${m.id}">Delete</button></div>`).join('')}</div>` : '<p class="muted">No uploads yet. Add a cooking video to build your profile.</p>'}</div>`;
+  if (tab === 'bookings') body = `<div class="panel"><h3>Bookings</h3><p class="muted">No booking requests yet. This local prototype does not deliver host requests to chef accounts. Live booking delivery will be enabled separately.</p>
     <table class="tbl"><tr><th>Date</th><th>Occasion</th><th>Guests</th><th>Menu</th><th>Status</th></tr><tr><td colspan="5" class="muted">Nothing yet</td></tr></table></div>`;
   if (tab === 'verify') body = `<div class="panel"><h3>Verification (${done}/7)</h3><p class="muted small">We check everything and keep as little as possible. We record that a check was done and its expiry date, never copies of your ID.</p>
     <ol class="steps7">${STEPS.map(([k, t, d]) => `<li class="${me.checks?.[k] ? 'ok' : ''}"><b>${t}</b><span class="small muted">${d}</span><em>${me.checks?.[k] ? 'Done' : 'To do'}</em></li>`).join('')}</ol>
     <a class="btn btn-primary" target="_blank" rel="noopener" href="https://docs.google.com/forms/d/e/1FAIpQLSfwKH4BPHk4PS9OFk5tmeU3t1C-YFD4oieRsf6PxRnTDeTtQQ/viewform">Book your screening call</a></div>`;
-  return `<div class="wrap dash"><aside class="dside"><div class="who"><span class="avatar" style="background:#B9481E">${esc(me.name.slice(0, 1))}</span><div><b>${esc(me.name)}</b><span class="small muted">${esc(me.cuisine)} · ${esc(me.area)}</span></div></div>
-    <nav>${tabs.map(([k, l]) => `<a href="#/dashboard/${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}<a href="#/tv">ChefMii TV</a></nav>
-    <button class="btn btn-ghost" id="logout" style="margin-top:10px">Log out</button><button class="linkdanger" id="delacc">Delete my account</button></aside>
-    <section class="dmain"><p class="proto-note small">Prototype dashboard: data is saved only in this browser.</p><h1 style="font-size:32px">${tabs.find(t => t[0] === tab)?.[1] || 'Overview'}</h1>${body}</section></div>`;
+  if(tab==='settings')body=`<div class="panel"><h3>Account details</h3><p class="muted">Signed in as ${esc(me.email)}. Your account and uploads exist only on this device.</p><a class="btn btn-outline" href="#/dashboard/profile">Edit profile</a></div><div class="panel"><h3>Account management</h3><p class="muted">Deleting your account removes your local profile and uploads from this browser.</p><button class="linkdanger" id="delacc">Delete my account</button></div>`;
+  const symbols={overview:'▦',bookings:'▤',profile:'◎',media:'▷',verify:'✓',settings:'⚙'};
+  const titles={overview:'Your chef workspace',bookings:'Booking requests',profile:'Profile & pricing',media:'Your content',verify:'Get verified',settings:'Account settings'};
+  return `<div class="chef-workspace"><div class="wrap dash"><aside class="dside"><div class="dash-brand"><b>ChefMii</b><span>CHEF STUDIO</span></div><div class="who"><span class="avatar" style="background:#C93A26">${esc(me.name.slice(0,1).toUpperCase())}</span><div><b>${esc(me.name)}</b><span class="small muted">${esc(me.cuisine)} · ${esc(me.area)}</span></div></div>
+    <nav aria-label="Chef workspace">${tabs.map(([k,l])=>`<a href="#/dashboard/${k}" class="${tab===k?'on':''}" ${tab===k?'aria-current="page"':''}><span aria-hidden="true">${symbols[k]}</span>${l}</a>`).join('')}<a href="#/tv"><span aria-hidden="true">↗</span>ChefMii TV</a></nav>
+    <button class="btn btn-ghost" id="logout">Log out</button></aside>
+    <section class="dmain"><div class="dash-head"><div><p class="eyebrow">CHEF STUDIO / ${esc(tabs.find(t=>t[0]===tab)[1])}</p><h1>${tab==='overview'?'Welcome, '+esc(me.name.split(' ')[0]):titles[tab]}</h1><p class="muted">${tab==='overview'?'Manage your chef profile, videos and booking readiness.':'Manage your ChefMii workspace.'}</p></div><a class="btn btn-primary" href="#/dashboard/media">+ Upload content</a></div>
+    <p class="dash-demo-note small">Demo workspace · your data stays in this browser. No live bookings or payments.</p>
+    ${body}
+    ${tab==='overview'?'<div class="panel dash-quick"><h3>Quick actions</h3><div class="dash-action-grid"><a href="#/dashboard/profile"><b>Edit profile</b><small>Update your bio, cuisine and pricing</small></a><a href="#/dashboard/media"><b>Upload a video</b><small>Manage your cooking content</small></a><a href="#/dashboard/bookings"><b>View bookings</b><small>Check your booking workspace</small></a><a href="#/dashboard/verify"><b>Verification</b><small>Review your onboarding steps</small></a></div></div>':''}
+    </section></div></div>`;
 }
 export async function bindDashboard(go, rerender) {
   const lo = $('#logout'); if (lo) lo.onclick = () => { auth.logout(); go('#/login'); };
-  const da = $('#delacc'); if (da) da.onclick = () => { if (confirm('Delete your ChefMii account and all your uploads from this browser? This cannot be undone.')) { auth.remove(); go('#/'); } };
-  const pf = $('#pf'); if (pf) pf.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(pf).entries()); auth.update({ ...d, price: +d.price, minGuests: +d.minGuests }); $('#pfMsg').style.color = 'var(--ok)'; $('#pfMsg').textContent = 'Saved.'; };
+  const da = $('#delacc'); if (da) da.onclick = async () => { if (confirm('Delete your ChefMii account and all your uploads from this browser? This cannot be undone.')) { try { await auth.remove(); go('#/'); } catch { alert('Could not delete your account. Please try again.'); } } };
+  const pf = $('#pf'); if (pf) pf.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(pf).entries()); if(!d.name.trim()||!Number.isFinite(+d.price)||+d.price<15||+d.price>200||!Number.isInteger(+d.minGuests)||+d.minGuests<2||+d.minGuests>100){$('#pfMsg').textContent='Enter a name and valid pricing and guest limits.';return;} auth.update({ ...d, name:d.name.trim(), price: +d.price, minGuests: +d.minGuests }); $('#pfMsg').style.color = 'var(--ok)'; $('#pfMsg').textContent = 'Saved.'; };
   const all = await media.all();
   document.querySelectorAll('[data-blob]').forEach(el => { const m = all.find(x => x.id === el.dataset.blob); if (m) el.src = URL.createObjectURL(m.blob); });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (confirm('Delete this upload?')) { await media.remove(b.dataset.del); rerender(); } });
