@@ -482,3 +482,10 @@ body.cookie-open .cs-fab{display:none}
 .vip-chef-link{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:14px;font-weight:500}
 @media(max-width:760px){.vip-grid{grid-template-columns:1fr;gap:24px}.vip-story h1{font-size:clamp(40px,9vw,56px)}.vip-pictures img{height:110px}.vip-form-card{padding:22px}.vip-story>p:not(.small){font-size:16px}}
 @media(prefers-reduced-motion:no-preference){.vip-story h1,.vip-form-card{animation:cm-rise 450ms var(--motion-ease) both}.vip-form-card{animation-delay:70ms}}
+
+/* Optional waitlist research feedback */
+.vip-feedback{border-top:1px solid #efddd5;padding-top:16px}
+.vip-feedback label{display:block;line-height:1.4}
+.vip-feedback #vipFeedbackHelp{margin:5px 0 10px;line-height:1.5}
+.vip-form-card textarea#vipFeedback{display:block;width:100%;min-height:120px;border:1px solid #c7c4c1;border-radius:10px;padding:12px;font:inherit;line-height:1.5;resize:vertical;background:white;color:#1c1c1e}
+.vip-form-card textarea#vipFeedback:focus-visible{outline:2px solid #c93a26;outline-offset:2px}
