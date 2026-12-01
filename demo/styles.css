@@ -416,3 +416,50 @@ body.cookie-open .cs-fab{display:none}
 @media(max-width:1050px){.chef-workspace .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.chef-workspace .dash{grid-template-columns:minmax(0,1fr);gap:18px;padding-top:16px}.chef-workspace .dside{position:static;padding:12px}.dash-brand{display:none}.chef-workspace .dside .who{margin-bottom:10px}.chef-workspace .dside nav{display:flex;overflow-x:auto;scrollbar-width:thin;padding-bottom:5px}.chef-workspace .dside nav a{flex:none;gap:5px;padding:9px 12px}.chef-workspace #logout{margin-top:6px;padding:8px 12px}.dash-head{align-items:flex-start;flex-wrap:wrap}.chef-workspace .panel{padding:15px}.chef-workspace .kpi{padding:14px}.dash-action-grid{gap:8px}.dash-action-grid a{padding:12px}.watch-panel{scroll-margin-top:82px}}
 @media(max-width:520px){body.cookie-open .cookie{position:relative;left:auto;right:auto;bottom:auto;max-width:none;margin:12px;box-shadow:none}body.cookie-open #cookieRoot{display:block}.chef-workspace .dash-action-grid{grid-template-columns:1fr}}
+
+
+/* ChefMii motion system — short, non-blocking, accessible */
+:root{--motion-ease:cubic-bezier(.22,1,.36,1);--motion-fast:160ms;--motion-standard:320ms}
+@keyframes cm-rise{from{opacity:.55;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cm-fade{from{opacity:.65}to{opacity:1}}
+@keyframes cm-chef-detail{from{opacity:.6;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cm-accent-in{from{opacity:.4;transform:translateX(-7px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:no-preference){
+  /* Only animate visual elements; never delay navigation, playback or form controls. */
+  .watch-intro .watch-kicker{animation:cm-accent-in 430ms var(--motion-ease) both}
+  .watch-intro h1{animation:cm-rise 560ms var(--motion-ease) both}
+  .watch-intro .watch-lead{animation:cm-rise 540ms var(--motion-ease) 70ms both}
+  .watch-actions,.watch-mini{animation:cm-rise 470ms var(--motion-ease) 110ms both}
+  .watch-panel{animation:cm-fade 520ms ease-out both}
+  .watch-slide.is-current .watch-detail{animation:cm-chef-detail 340ms var(--motion-ease) both}
+  .watch-slide.is-current .watch-slide-top{animation:cm-fade 300ms ease-out both}
+  .watch-faces img{transition:transform var(--motion-standard) var(--motion-ease)}
+  .watch-filter,.chip,.watch-video-tools button,.watch-nav button{transition:background-color var(--motion-fast) ease,border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease,transform var(--motion-fast) var(--motion-ease)}
+  .btn,.dash-action-grid a,.dside nav a{transition:background-color var(--motion-fast) ease,color var(--motion-fast) ease,border-color var(--motion-fast) ease,box-shadow var(--motion-standard) ease,transform var(--motion-fast) var(--motion-ease)}
+  .btn:active,.watch-filter:active,.watch-video-tools button:active,.watch-nav button:active,.chip:active{transform:scale(.98)}
+  .nav .links a{transition:color var(--motion-fast) ease,background-color var(--motion-fast) ease}
+  .card .cover img,.tvthumb img{transition:transform 420ms var(--motion-ease)}
+  .card,.tvcard,.occ a,.step,.chef-workspace .kpi{transition:transform var(--motion-standard) var(--motion-ease),box-shadow var(--motion-standard) ease,border-color var(--motion-fast) ease}
+  body[data-route="chefs"] .grid>.card,body[data-route="tv"] .tvgrid>.tvcard{animation:cm-rise 340ms var(--motion-ease) both}
+  body[data-route="chefs"] .grid>.card:nth-child(2),body[data-route="tv"] .tvgrid>.tvcard:nth-child(2){animation-delay:45ms}
+  body[data-route="chefs"] .grid>.card:nth-child(3),body[data-route="tv"] .tvgrid>.tvcard:nth-child(3){animation-delay:90ms}
+  body[data-route="chefs"] .grid>.card:nth-child(4),body[data-route="tv"] .tvgrid>.tvcard:nth-child(4){animation-delay:135ms}
+  .tvhead h1,.authcard h1,.formgrid h1,.dash-head h1{animation:cm-rise 380ms var(--motion-ease) both}
+  .chef-workspace .kpi{animation:cm-rise 380ms var(--motion-ease) both}
+  .chef-workspace .kpi:nth-child(2){animation-delay:40ms}
+  .chef-workspace .kpi:nth-child(3){animation-delay:80ms}
+  .chef-workspace .kpi:nth-child(4){animation-delay:120ms}
+  .chef-workspace .dmain>.panel{animation:cm-fade 300ms ease-out both}
+  .cm-revealed{animation:cm-rise 420ms var(--motion-ease) both}
+  .modal-bg>.tvmodal,.modal-bg>.modal{animation:cm-rise 250ms var(--motion-ease) both}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .watch-faces img:hover{transform:translateY(-3px)}
+  .watch-filter:hover,.watch-video-tools button:hover,.watch-nav button:not(:disabled):hover{border-color:#fff}
+  .card:hover .cover img{transform:scale(1.035)}
+  .tvcard:hover{transform:translateY(-3px)}
+  .occ a:hover,.step:hover,.chef-workspace .kpi:hover,.dash-action-grid a:hover{transform:translateY(-2px);box-shadow:0 8px 20px #1c1c1e0b}
+}
+@media(prefers-reduced-motion:reduce){
+  .cm-revealed,.watch-intro>* , .watch-panel,.watch-slide .watch-detail,.watch-slide .watch-slide-top,.chef-workspace .kpi{animation:none!important;transform:none!important;opacity:1!important}
+}
