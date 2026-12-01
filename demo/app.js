@@ -258,6 +258,7 @@ function bindWatchLanding() {
   const activate = card => {
     if(closed||!card||card.hidden) return;
     const changed=active!==card; active=card;
+    for(const item of cards)item.classList.toggle('is-current',item===card);
     for(const item of cards) if(item!==card) {const v=item.querySelector('video');v.pause();v.muted=true;}
     if(changed||card.querySelector('video').paused) tryPlay(card);
     updateControls();
@@ -295,7 +296,7 @@ function bindWatchLanding() {
     const selected=b.dataset.watchFilter;
     document.querySelectorAll('[data-watch-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
     for(const card of cards){const c=CHEFS.find(x=>x.id===card.dataset.watchId);card.hidden=selected!=='All'&&!c.cuisine.includes(selected);card.querySelector('video').pause();}
-    feed.scrollTop=0;active=visible()[0]||null;updateControls();selectVisible();
+    feed.scrollTop=0;active=visible()[0]||null;for(const card of cards)card.classList.toggle('is-current',card===active);updateControls();selectVisible();
   });
   $('#watchJump').onclick=e=>{
     const panel=$('#watchPanel'), card=active||visible()[0];
@@ -312,7 +313,7 @@ function bindWatchLanding() {
   window.addEventListener('resize',selectVisible,{passive:true});
   if('IntersectionObserver' in window){observer=new IntersectionObserver(selectVisible,{threshold:[0,.25,.55,.75,1]});for(const c of cards)observer.observe(c);}
   stopWatch=()=>{closed=true;if(observer)observer.disconnect();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('scroll',selectVisible);window.removeEventListener('resize',selectVisible);for(const c of cards)c.querySelector('video').pause();};
-  active=visible()[0]||null;updateControls();requestAnimationFrame(selectVisible);
+  active=visible()[0]||null; if(active)active.classList.add('is-current');updateControls();requestAnimationFrame(selectVisible);
 }
 function home() {
   const v = lastSearch.get();
@@ -500,9 +501,23 @@ function bindChef() {
   });
 }
 
+/* ---------- progressive visual motion (never hides content) ---------- */
+let stopReveal=()=>{};
+function bindReveal(){
+  if(!('IntersectionObserver' in window)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const nodes=[...document.querySelectorAll('#app .sec-head,#app .occ a,#app .steps .step,#app .concierge .cbox,#app .band')];
+  if(!nodes.length)return;
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){
+      entry.target.classList.add('cm-revealed');observer.unobserve(entry.target);
+    }
+  },{threshold:.15});
+  nodes.forEach(node=>observer.observe(node));
+  stopReveal=()=>observer.disconnect();
+}
 /* ---------- router ---------- */
 async function render() {
-  stopWatch(); stopWatch = () => {};
+  stopWatch(); stopWatch = () => {}; stopReveal(); stopReveal=()=>{};
   const h = location.hash.replace(/^#\/?/, ''); const [path, qs] = h.split('?'); const parts = path.split('/'); const q = Object.fromEntries(new URLSearchParams(qs || ''));
   let html, after;
   switch (parts[0]) {
@@ -525,6 +540,7 @@ async function render() {
   document.querySelectorAll('.modal-bg').forEach(m => m.remove());
   document.body.dataset.route = parts[0] || 'home';
   $('#app').innerHTML = html; if (after) { try { Promise.resolve(after()).catch(err=>console.error('ChefMii page controls:',err)); } catch(err) { console.error('ChefMii page controls:',err); } }
+  try { bindReveal(); } catch(err) { console.warn('Optional motion unavailable',err); }
   document.querySelectorAll('.nav .links a').forEach(a => { const on = a.dataset.r === parts[0]; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.classList.contains('on') ? 'true' : 'false'));
   if (window.__routed) $('#app').focus({ preventScroll: true }); window.__routed = true;
