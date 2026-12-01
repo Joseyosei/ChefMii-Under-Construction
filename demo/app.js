@@ -161,7 +161,7 @@ function watchLanding(v) {
   .watch-mini{display:flex;align-items:center;gap:8px;margin:20px 0;color:#5f5f66;font-size:14px}
   .watch-faces{display:flex;padding-left:4px}
   .watch-faces img{width:35px;height:35px;object-fit:cover;border-radius:50%;border:2px solid #fff;margin-left:-4px}
-  .watch-panel{position:relative;min-width:0;border-radius:24px;background:#161616;overflow:hidden;color:#fff;box-shadow:0 16px 44px rgba(22,22,22,.17)}
+  .watch-panel{scroll-margin-top:86px;position:relative;min-width:0;border-radius:24px;background:#161616;overflow:hidden;color:#fff;box-shadow:0 16px 44px rgba(22,22,22,.17)}
   .watch-top{background:#161616;padding:13px 14px 10px;display:flex;flex-direction:column;gap:9px}
   .watch-topline{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .watch-topline b{font-size:18px;letter-spacing:-.02em}
@@ -175,7 +175,7 @@ function watchLanding(v) {
   .watch-slide[hidden]{display:none!important}
   .watch-poster,.watch-slide video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .watch-poster{z-index:-2}
-  .watch-slide video{z-index:-1}
+  .watch-slide video{z-index:-1;pointer-events:none}
   .watch-slide video.watch-unavailable{visibility:hidden}
   .watch-slide:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(0,0,0,.54) 0%,transparent 29%,transparent 43%,rgba(0,0,0,.92) 100%);pointer-events:none}
   .watch-slide-top{position:absolute;inset:14px 14px auto;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:1}
@@ -213,7 +213,7 @@ function watchLanding(v) {
     <div class="watch-intro"><p class="watch-kicker">ChefMii TV · London</p>
       <h1 id="watch-title">Watch a chef cook. <span>Book them for your table.</span></h1>
       <p class="watch-lead">Discover West African private chefs through cooking videos. Find the dishes you love, compare menus and request a chef for your next celebration.</p>
-      <div class="watch-actions"><button type="button" class="btn watch-primary" id="watchJump">Watch chefs cook ${ic('arrow')}</button><a class="btn btn-outline" href="#/join">I'm a chef</a></div>
+      <div class="watch-actions"><a class="btn watch-primary" id="watchJump" href="#/tv">Watch chefs cook ${ic('arrow')}</a><a class="btn btn-outline" href="#/join">I'm a chef</a></div>
       <div class="watch-mini"><div class="watch-faces">${CHEFS.slice(0,4).map(c=>`<img src="${esc(c.photo)}" alt="" loading="lazy">`).join('')}</div><span>${CHEFS.length} demo chefs · clear prices per guest</span></div>
       <p class="small muted">Explore the prototype. Videos and profiles are demonstration content; no real bookings or payments.</p>
     </div>
@@ -253,7 +253,7 @@ function bindWatchLanding() {
     if(closed||!card||card.hidden||document.hidden||card!==active||card.dataset.paused==='true') return;
     const video=card.querySelector('video');
     if(video.classList.contains('watch-unavailable')) return;
-    video.play().catch(()=>{});
+    try { const pending=video.play(); if(pending&&pending.catch)pending.catch(()=>{}); } catch {}
   };
   const activate = card => {
     if(closed||!card||card.hidden) return;
@@ -297,7 +297,14 @@ function bindWatchLanding() {
     for(const card of cards){const c=CHEFS.find(x=>x.id===card.dataset.watchId);card.hidden=selected!=='All'&&!c.cuisine.includes(selected);card.querySelector('video').pause();}
     feed.scrollTop=0;active=visible()[0]||null;updateControls();selectVisible();
   });
-  $('#watchJump').onclick=()=>{const panel=$('#watchPanel');panel.scrollIntoView({block:'start',behavior:reduced?'auto':'smooth'});panel.focus({preventScroll:true});};
+  $('#watchJump').onclick=e=>{
+    const panel=$('#watchPanel'), card=active||visible()[0];
+    if(!panel||!card)return; // the link falls back to the TV route
+    e.preventDefault(); panel.scrollIntoView({block:'start',behavior:'auto'});
+    panel.focus({preventScroll:true});
+    card.dataset.paused='false'; activate(card);
+    tryPlay(card);
+  };
   const onVisibility=()=>{if(document.hidden){for(const c of cards)c.querySelector('video').pause();}else selectVisible();};
   document.addEventListener('visibilitychange',onVisibility);
   feed.addEventListener('scroll',selectVisible,{passive:true});
@@ -513,11 +520,11 @@ async function render() {
     case 'signup': if (auth.current()) return go('#/dashboard'); html = signupPage(); after = () => bindSignup(go); break;
     case 'login': if (auth.current()) return go('#/dashboard'); html = loginPage(); after = () => bindLogin(go); break;
     case 'dashboard': html = await dashboardPage(parts[1] || 'overview'); if (!html) return go('#/login'); after = () => bindDashboard(go, render); break;
-    default: html = home(); after = () => { bindWatchLanding(); bindSearch(); bindConcierge('hm'); };
+    default: html = home(); after = () => { bindSearch(); bindConcierge('hm'); bindWatchLanding(); };
   }
   document.querySelectorAll('.modal-bg').forEach(m => m.remove());
   document.body.dataset.route = parts[0] || 'home';
-  $('#app').innerHTML = html; if (after) after();
+  $('#app').innerHTML = html; if (after) { try { Promise.resolve(after()).catch(err=>console.error('ChefMii page controls:',err)); } catch(err) { console.error('ChefMii page controls:',err); } }
   document.querySelectorAll('.nav .links a').forEach(a => { const on = a.dataset.r === parts[0]; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.classList.contains('on') ? 'true' : 'false'));
   if (window.__routed) $('#app').focus({ preventScroll: true }); window.__routed = true;
@@ -525,12 +532,13 @@ async function render() {
   $('#authBtns').innerHTML = me ? `<a class="btn btn-ghost" href="#/dashboard">Dashboard</a>` : `<a class="btn btn-ghost" href="#/login">Log in</a>`;
   $('#drawerAuth').innerHTML = me ? `<a href="#/dashboard">Chef dashboard</a>` : `<a href="#/login">Chef log in</a><a href="#/signup">Join as a chef</a>`;
   $('#drawer').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
-  window.scrollTo(0, 0);
+  window.scrollTo({top:0,left:0,behavior:'instant'});
   document.title = ({ tv: 'ChefMii TV', signup: 'Chef sign up', login: 'Log in', dashboard: 'Chef dashboard', chefs: 'Find a chef', chef: 'Chef profile', concierge: 'AI concierge', request: 'Request a chef', join: 'For chefs', privacy: 'Privacy policy', cookies: 'Cookie policy', admin: 'Founder view', how: 'How it works' }[parts[0]] || 'Book a West African private chef in London') + ' · ChefMii';
 }
 $('#burger').onclick = () => { $('#drawer').style.top = Math.max(0, document.querySelector('.nav').getBoundingClientRect().bottom) + 'px'; const o = $('#drawer').classList.toggle('open'); $('#burger').setAttribute('aria-expanded', String(o)); };
 $('#cookieSettings').onclick = cookieModal;
-function go(h) { if (location.hash === h) render(); else location.hash = h; }
-window.addEventListener('hashchange', render);
-render(); cookieBanner(); mountSupport(); mountMonitor();
+function renderSafe(){render().catch(err=>{console.error('ChefMii route:',err); $('#app').innerHTML='<section><div class="wrap"><h1>Something went wrong</h1><p>Try opening the page again.</p><a class="btn btn-primary" href="#/">Return home</a> <a class="btn btn-outline" href="#/chefs">Browse chefs</a></div></section>';});}
+function go(h) { if (location.hash === h) renderSafe(); else location.hash = h; }
+window.addEventListener('hashchange', renderSafe);
+renderSafe(); cookieBanner(); mountSupport(); mountMonitor();
 document.querySelector('.skip').onclick = e => { e.preventDefault(); $('#app').focus(); };
