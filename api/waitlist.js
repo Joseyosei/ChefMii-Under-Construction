@@ -7,7 +7,10 @@ export function validate(body) {
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || name.length > 80 || /[\u0000-\u001f\u007f]/.test(name)) return null;
   if (!['host','chef','both'].includes(body.role) || body.consent !== true) return null;
-  return {email,name,role:body.role,consent:true,consentVersion:'vip-2026-12-v1'};
+  if (body.feedback != null && typeof body.feedback !== 'string') return null;
+  const feedback = (body.feedback || '').trim();
+  if (feedback.length > 1000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(feedback)) return null;
+  return {email,name,role:body.role,feedback,consent:true,consentVersion:'vip-2026-12-v1'};
 }
 export function entryPath(email) {
   return 'vip-waitlist/' + createHash('sha256').update(email).digest('hex') + '.json';
@@ -17,12 +20,12 @@ export default async function handler(req,res) {
   if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'POST only'});}
   if(req.headers.origin && !['https://www.chefmii.com','https://chefmii.com'].includes(req.headers.origin) && req.headers.origin !== 'https://'+req.headers.host) return res.status(403).json({error:'Request not allowed.'});
   if(!String(req.headers['content-type']||'').startsWith('application/json')) return res.status(415).json({error:'JSON required.'});
-  if(Number(req.headers['content-length']||0)>4096) return res.status(413).json({error:'Request too large.'});
+  if(Number(req.headers['content-length']||0)>8192) return res.status(413).json({error:'Request too large.'});
   let body=req.body;
   if(typeof body==='string'){try{body=JSON.parse(body);}catch{return res.status(400).json({error:'Invalid request.'});}}
   if(body?.website) return res.status(400).json({error:'Unable to submit. Please try again.'});
   const entry=validate(body);
-  if(!entry)return res.status(400).json({error:'Enter a valid email, choose your interest and agree to receive waitlist updates.'});
+  if(!entry)return res.status(400).json({error:'Enter a valid email, choose your interest, keep feedback within 1,000 characters and agree to receive waitlist updates.'});
   const token=process.env.BLOB_READ_WRITE_TOKEN;
   if(!token)return res.status(503).json({error:'Waitlist storage is temporarily unavailable. Please try again later.'});
   const pathname=entryPath(entry.email);
