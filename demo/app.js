@@ -147,6 +147,40 @@ function bindConcierge(id = 'cg', seed = '') {
 }
 
 /* ---------- pages ---------- */
+
+function waitlistPage(){
+  return `<section class="vip-page"><div class="wrap vip-grid">
+  <div class="vip-story"><p class="eyebrow">ChefMii · Early access</p><h1>Great food.<br>Great chefs.<br><span>First in line.</span></h1>
+  <p>Discover West African private chefs in London, watch their signature dishes come to life and be among the first to hear when ChefMii launches.</p>
+  <div class="vip-benefits"><div><b>01</b><span>Early access to ChefMii</span></div><div><b>02</b><span>New chef and menu announcements</span></div><div><b>03</b><span>Invitations to share your feedback</span></div></div>
+  <div class="vip-pictures">${CHEFS.slice(0,3).map(c=>`<img src="${esc(c.cooking||c.photo)}" alt="Illustrative cooking preview" loading="lazy">`).join('')}</div><p class="small muted">Illustrative demo imagery. Launch dates and availability are not guaranteed.</p></div>
+  <div class="vip-form-card"><p class="vip-tag">VIP WAITLIST</p><h2>Save your spot.</h2><p class="muted">Free to join. No payment or password needed.</p>
+  <form id="vipForm"><div class="f"><label for="vipName">First name <span class="muted">(optional)</span></label><input id="vipName" name="name" autocomplete="given-name" maxlength="80" placeholder="Your first name"></div>
+  <div class="f"><label for="vipEmail">Email address</label><input id="vipEmail" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div>
+  <fieldset class="vip-roles"><legend>I'm interested in</legend><label><input type="radio" name="role" value="host" required checked> Booking a chef</label><label><input type="radio" name="role" value="chef" required> Joining as a chef</label><label><input type="radio" name="role" value="both" required> Both</label></fieldset>
+  <div hidden aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <div class="vip-consent"><input type="checkbox" id="vipConsent" name="consent" required><label for="vipConsent">I agree to receive ChefMii waitlist and launch updates by email. I can withdraw at any time. <a href="#/privacy">Privacy policy</a>.</label></div>
+  <p id="vipError" role="alert" class="err"></p><button class="btn btn-primary vip-submit" type="submit">Join the VIP waitlist <span aria-hidden="true">→</span></button></form>
+  <div id="vipSuccess" hidden tabindex="-1" role="status"><div class="vip-check" aria-hidden="true">✓</div><h2>You're on the list!</h2><p>Your waitlist registration has been received. Look out for future ChefMii launch updates.</p><a class="btn btn-outline" href="#/tv">Explore ChefMii TV</a></div>
+  <p class="vip-foot">Already a chef? <a href="#/login">Sign in to Chef Studio</a>.</p></div></div></section>`;
+}
+function bindWaitlist(){
+  const form=$('#vipForm');if(!form)return;
+  form.onsubmit=async e=>{
+    e.preventDefault();if(!form.reportValidity())return;
+    const data=Object.fromEntries(new FormData(form).entries());
+    const button=form.querySelector('button[type=submit]'),err=$('#vipError');err.textContent='';button.disabled=true;button.textContent='Joining…';
+    try {
+      const response=await fetch('/api/waitlist',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,consent:data.consent==='on'}),signal:AbortSignal.timeout(18000)});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.ok!==true)throw new Error(result.error||'Registration could not be saved. Please try again.');
+      if(!form.isConnected)return;
+      form.reset();form.hidden=true;const success=$('#vipSuccess');success.hidden=false;success.focus();
+    }catch(error){if(form.isConnected)err.textContent=error.name==='TimeoutError'?'The request timed out. Please try again.':error.message||'Please try again.';}
+    finally{button.disabled=false;button.textContent='Join the VIP waitlist →';}
+  };
+}
+
 function watchLanding(v) {
   return `<style>
   .watch-home{--watch-coral:#F04E37;background:#fff;color:#1c1c1e;padding:36px 0 42px}
@@ -213,7 +247,7 @@ function watchLanding(v) {
     <div class="watch-intro"><p class="watch-kicker">ChefMii TV · London</p>
       <h1 id="watch-title">Watch a chef cook. <span>Book them for your table.</span></h1>
       <p class="watch-lead">Discover West African private chefs through cooking videos. Find the dishes you love, compare menus and request a chef for your next celebration.</p>
-      <div class="watch-actions"><a class="btn watch-primary" id="watchJump" href="#/tv">Watch chefs cook ${ic('arrow')}</a><a class="btn btn-outline" href="#/join">I'm a chef</a></div>
+      <div class="watch-actions"><a class="btn watch-primary" id="watchJump" href="#/tv">Watch chefs cook ${ic('arrow')}</a><a class="btn btn-outline" href="#/waitlist">Join VIP waitlist</a><a class="vip-chef-link" href="#/join">I'm a chef</a></div>
       <div class="watch-mini"><div class="watch-faces">${CHEFS.slice(0,4).map(c=>`<img src="${esc(c.photo)}" alt="" loading="lazy">`).join('')}</div><span>${CHEFS.length} demo chefs · clear prices per guest</span></div>
       <p class="small muted">Explore the prototype. Videos and profiles are demonstration content; no real bookings or payments.</p>
     </div>
@@ -452,7 +486,7 @@ function privacyPage() {
   <tr><td>Chefs: name, contact details, social handle, area, cuisines, menus, prices, videos and photos</td><td>To verify chefs and show their profile</td><td>Contract; consent for using videos in marketing</td><td>While the chef is active, then up to 6 years</td></tr>
   <tr><td>Chef checks: that ID, council registration, food hygiene and allergen training and insurance were checked, with expiry dates</td><td>Safety of hosts and fraud prevention</td><td>Legitimate interests</td><td>While the chef is active, then up to 6 years. We never keep copies of ID documents</td></tr>
   <tr><td>Chef accounts: name, email, password (stored only as a secure hash), cuisine, area, profile text, prices, uploaded videos and photos</td><td>To run your chef account and show your profile and ChefMii TV videos after review</td><td>Contract</td><td>While your account is open; delete it any time from your dashboard</td></tr>
-  <tr><td>Your cookie choice</td><td>To remember your choice</td><td>Legitimate interests; strictly necessary storage</td><td>12 months</td></tr></table>
+  <tr><td>VIP waitlist: email, optional first name, interest, consent and signup date</td><td>To register your interest and send early-access and launch updates</td><td>Consent; withdraw by contacting us</td><td>Until you withdraw or the waitlist programme ends; reviewed periodically</td></tr><tr><td>Your cookie choice</td><td>To remember your choice</td><td>Legitimate interests; strictly necessary storage</td><td>12 months</td></tr></table>
   <h2>3. Who we share it with</h2><p>Your booked chef (only what they need for your event, including allergies if you consented). Service providers who host or run ChefMii for us: Vercel (website hosting), Google (forms and email), a payment provider when payments launch, and, if switched on, an AI model provider that processes concierge requests. We do not sell your data and we do not use advertising cookies.</p>
   <h2>4. International transfers</h2><p>Some providers process data outside the UK, for example in the United States. Where they do, we rely on UK adequacy regulations (including the UK-US data bridge where the provider is certified) or the UK International Data Transfer Agreement or Addendum.</p>
   <h2>5. Your rights</h2><p>You can ask to access, correct or delete your data, restrict or object to how we use it, move it to another service, and withdraw consent at any time (for example for allergy information or marketing). Contact us using the details above. We reply within one month.</p>
@@ -521,6 +555,7 @@ async function render() {
   const h = location.hash.replace(/^#\/?/, ''); const [path, qs] = h.split('?'); const parts = path.split('/'); const q = Object.fromEntries(new URLSearchParams(qs || ''));
   let html, after;
   switch (parts[0]) {
+    case 'waitlist': html = waitlistPage(); after = bindWaitlist; break;
     case 'chefs': html = chefsPage(q); after = bindSearch; break;
     case 'chef': html = chefPage(parts[1]); after = bindChef; break;
     case 'concierge': html = conciergePage(q); after = () => bindConcierge('cg', q.q || ''); break;
@@ -549,7 +584,7 @@ async function render() {
   $('#drawerAuth').innerHTML = me ? `<a href="#/dashboard">Chef dashboard</a>` : `<a href="#/login">Chef log in</a><a href="#/signup">Join as a chef</a>`;
   $('#drawer').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
   window.scrollTo({top:0,left:0,behavior:'instant'});
-  document.title = ({ tv: 'ChefMii TV', signup: 'Chef sign up', login: 'Log in', dashboard: 'Chef dashboard', chefs: 'Find a chef', chef: 'Chef profile', concierge: 'AI concierge', request: 'Request a chef', join: 'For chefs', privacy: 'Privacy policy', cookies: 'Cookie policy', admin: 'Founder view', how: 'How it works' }[parts[0]] || 'Book a West African private chef in London') + ' · ChefMii';
+  document.title = ({ waitlist: 'VIP waitlist', tv: 'ChefMii TV', signup: 'Chef sign up', login: 'Log in', dashboard: 'Chef dashboard', chefs: 'Find a chef', chef: 'Chef profile', concierge: 'AI concierge', request: 'Request a chef', join: 'For chefs', privacy: 'Privacy policy', cookies: 'Cookie policy', admin: 'Founder view', how: 'How it works' }[parts[0]] || 'Book a West African private chef in London') + ' · ChefMii';
 }
 $('#burger').onclick = () => { $('#drawer').style.top = Math.max(0, document.querySelector('.nav').getBoundingClientRect().bottom) + 'px'; const o = $('#drawer').classList.toggle('open'); $('#burger').setAttribute('aria-expanded', String(o)); };
 $('#cookieSettings').onclick = cookieModal;
