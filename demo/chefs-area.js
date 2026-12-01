@@ -114,9 +114,20 @@ export function loginPage() {
       <button class="btn btn-primary" style="width:100%;padding:14px">Log in</button>
       <p class="small muted" style="text-align:center;margin-top:14px">New to ChefMii? <a href="#/signup">Create a chef account</a></p>
       <p class="small muted proto-note">Prototype: accounts only work in the browser where they were created. Password reset arrives with the real login system.</p>
+      <button class="btn btn-outline" type="button" id="previewChef" style="width:100%;margin-top:12px">Explore chef dashboard demo</button><p class="small muted" style="margin-top:8px">Creates a separate, private sample workspace on this device. It does not sign you into another account.</p>
     </form></div></div>`;
 }
 export function bindLogin(go) {
+  const preview=$('#previewChef');
+  if(preview)preview.onclick=async()=>{
+    preview.disabled=true;preview.textContent='Opening demo…';
+    try {
+      // Generate a separate sample account; never sign in as an existing account.
+      const token=hex(crypto.getRandomValues(new Uint8Array(12)));
+      await auth.signup({name:'Demo Chef',email:'preview-'+token+'@example.invalid',password:token+'1',cuisine:'Ghanaian',area:'East London'});
+      go('#/dashboard');
+    } catch(err) {$('#liErr').textContent='Unable to open the local demo. Please allow browser storage and try again.';preview.disabled=false;preview.textContent='Explore chef dashboard demo';}
+  };
   $('#lif').onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target).entries());
     try { await auth.login(d.email, d.password); go('#/dashboard'); } catch (x) { $('#liErr').textContent = x.message; } };
 }
@@ -166,9 +177,11 @@ export async function bindDashboard(go, rerender) {
   const lo = $('#logout'); if (lo) lo.onclick = () => { auth.logout(); go('#/login'); };
   const da = $('#delacc'); if (da) da.onclick = async () => { if (confirm('Delete your ChefMii account and all your uploads from this browser? This cannot be undone.')) { try { await auth.remove(); go('#/'); } catch { alert('Could not delete your account. Please try again.'); } } };
   const pf = $('#pf'); if (pf) pf.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(pf).entries()); if(!d.name.trim()||!Number.isFinite(+d.price)||+d.price<15||+d.price>200||!Number.isInteger(+d.minGuests)||+d.minGuests<2||+d.minGuests>100){$('#pfMsg').textContent='Enter a name and valid pricing and guest limits.';return;} auth.update({ ...d, name:d.name.trim(), price: +d.price, minGuests: +d.minGuests }); $('#pfMsg').style.color = 'var(--ok)'; $('#pfMsg').textContent = 'Saved.'; };
-  const all = await media.all();
+  const owner=auth.current()?.email;
+  const all = (await media.all()).filter(m=>m.owner===owner);
+  if(!document.querySelector('.chef-workspace')||auth.current()?.email!==owner)return;
   document.querySelectorAll('[data-blob]').forEach(el => { const m = all.find(x => x.id === el.dataset.blob); if (m) el.src = URL.createObjectURL(m.blob); });
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (confirm('Delete this upload?')) { await media.remove(b.dataset.del); rerender(); } });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (confirm('Delete this upload?')) { if(all.some(m=>m.id===b.dataset.del&&m.owner===auth.current()?.email)){await media.remove(b.dataset.del); rerender();} } });
   const mf = $('#mf'); if (mf) mf.onsubmit = async e => { e.preventDefault(); const f = $('#mFile').files[0]; const err = [];
     if (!f) err.push('a video or photo'); else { if (f.size > 50 * 1024 * 1024) err.push('a file under 50 MB'); if (!/^(video|image)\//.test(f.type)) err.push('a video or photo file'); }
     if (!$('#mTitle').value.trim()) err.push('a title'); if (!$('#mOk').checked) err.push('your confirmation');
